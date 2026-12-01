@@ -1,0 +1,144 @@
+import { useGameStore } from '../../game/store';
+
+export function PauseAndGameOver() {
+  const phase = useGameStore((s) => s.phase);
+  const floor = useGameStore((s) => s.floor);
+  const level = useGameStore((s) => s.level);
+  const kills = useGameStore((s) => s.kills);
+  const bossesSlain = useGameStore((s) => s.bossesSlain);
+  const gold = useGameStore((s) => s.gold);
+  const thirdPerson = useGameStore((s) => s.thirdPerson);
+  const muted = useGameStore((s) => s.muted);
+  const persistent = useGameStore((s) => s.persistent);
+
+  const setPhase = useGameStore((s) => s.setPhase);
+  const startNewRun = useGameStore((s) => s.startNewRun);
+  const toggleThirdPerson = useGameStore((s) => s.toggleThirdPerson);
+  const toggleMute = useGameStore((s) => s.toggleMute);
+
+  if (phase === 'paused') {
+    return (
+      <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/78 p-6">
+        <div className="w-full max-w-md bg-[#0b0e17] border border-slate-700/80 p-7">
+          <h2 className="font-display text-2xl font-bold tracking-wide text-slate-100">
+            Paused
+          </h2>
+          <div className="mt-1 text-xs font-mono-num text-slate-400">
+            Floor {floor} · Level {level} · {gold} Gold
+          </div>
+
+          <div className="mt-6 flex flex-col gap-2.5">
+            <button
+              onClick={() => setPhase('playing')}
+              className="w-full py-2.5 px-4 bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-sm cursor-pointer"
+            >
+              Resume Descent
+            </button>
+            <button
+              onClick={() => setPhase('inventory')}
+              className="w-full py-2.5 px-4 bg-[#141928] hover:bg-[#1c2338] border border-slate-700 text-slate-100 font-medium text-sm cursor-pointer"
+            >
+              Open Inventory
+            </button>
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                onClick={toggleThirdPerson}
+                className="py-2.5 px-3 bg-[#141928] hover:bg-[#1c2338] border border-slate-700 text-slate-200 text-xs font-medium cursor-pointer"
+              >
+                Camera: {thirdPerson ? 'Third-Person' : 'First-Person'}
+              </button>
+              <button
+                onClick={toggleMute}
+                className="py-2.5 px-3 bg-[#141928] hover:bg-[#1c2338] border border-slate-700 text-slate-200 text-xs font-medium cursor-pointer"
+              >
+                Audio: {muted ? 'Muted' : 'Enabled'}
+              </button>
+            </div>
+            <button
+              onClick={startNewRun}
+              className="w-full py-2.5 px-4 bg-[#141928] hover:bg-[#1c2338] border border-slate-700 text-slate-200 font-medium text-sm cursor-pointer"
+            >
+              Start New Run
+            </button>
+            <button
+              onClick={() => setPhase('title')}
+              className="w-full py-2.5 px-4 bg-transparent hover:bg-slate-900 border border-slate-800 text-slate-400 hover:text-slate-200 text-xs font-medium cursor-pointer"
+            >
+              Return to Title
+            </button>
+          </div>
+
+          <div className="mt-6 pt-4 border-t border-slate-800 grid grid-cols-2 gap-y-1.5 text-[11px] font-mono-num text-slate-400">
+            <span>WASD — Move</span>
+            <span>Mouse — Look</span>
+            <span>LMB — Attack / Cast</span>
+            <span>RMB — Block / Parry</span>
+            <span>Space — Dodge / Jump</span>
+            <span>Shift — Sprint</span>
+            <span>E — Interact</span>
+            <span>Q — Use Potion</span>
+            <span>I — Inventory</span>
+            <span>V — 1P / 3P Camera</span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (phase === 'gameover') {
+    return (
+      <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/84 p-6">
+        <div className="w-full max-w-md bg-[#0b0e17] border border-rose-800/70 p-8 text-center">
+          <div className="text-xs font-mono-num text-rose-400 tracking-wider">You Have Fallen</div>
+          <h2 className="mt-1 font-display text-3xl font-bold text-slate-100">
+            Claimed by the Abyss
+          </h2>
+          <p className="mt-2 text-xs text-slate-400">
+            Every descent reshapes the halls of Dungeon Zero. Rise again with sharper instincts.
+          </p>
+
+          <div className="mt-6 py-4 border-y border-slate-800 grid grid-cols-2 gap-y-3 text-xs font-mono-num">
+            <div className="flex flex-col">
+              <span className="text-slate-500">Floor Reached</span>
+              <span className="text-lg font-bold text-slate-100">{floor}</span>
+            </div>
+            <div className="flex flex-col">
+              <span className="text-slate-500">Character Level</span>
+              <span className="text-lg font-bold text-slate-100">{level}</span>
+            </div>
+            <div className="flex flex-col">
+              <span className="text-slate-500">Monsters Slain</span>
+              <span className="text-lg font-bold text-slate-100">{kills}</span>
+            </div>
+            <div className="flex flex-col">
+              <span className="text-slate-500">Bosses Defeated</span>
+              <span className="text-lg font-bold text-purple-300">{bossesSlain}</span>
+            </div>
+          </div>
+
+          <div className="mt-3 text-xs font-mono-num text-slate-400">
+            Run Gold: <span className="text-amber-400">{gold}</span> · Best Floor:{' '}
+            <span className="text-sky-400">{persistent.bestFloor}</span>
+          </div>
+
+          <div className="mt-7 flex flex-col gap-2.5">
+            <button
+              onClick={startNewRun}
+              className="w-full py-3 px-5 bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-sm tracking-wide cursor-pointer"
+            >
+              Descend Again
+            </button>
+            <button
+              onClick={() => setPhase('title')}
+              className="w-full py-2.5 px-4 bg-[#141928] hover:bg-[#1c2338] border border-slate-700 text-slate-300 text-xs font-medium cursor-pointer"
+            >
+              Return to Title
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return null;
+}

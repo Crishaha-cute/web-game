@@ -1,0 +1,6 @@
+{
+  "name": "DUNGEON ZERO",
+  "description": "A 3D first-person roguelike dungeon crawler built with Three.js and React Three Fiber featuring procedural dungeons, real-time melee and magic combat, enemy AI, loot progression, and multi-phase boss battles.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
