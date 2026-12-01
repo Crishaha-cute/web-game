@@ -123,9 +123,14 @@ export function TitleScreen() {
         )}
       </div>
 
-      {/* Single Flat Control-Hint Footer Line */}
-      <div className="text-xs text-slate-400 font-mono-num tracking-tight">
-        WASD Move · Mouse Look · LMB Attack · RMB Block · E Interact · Shift Sprint · Space Dodge · Q Potion · I Inventory · V Camera · Esc Pause
+      {/* Single Flat Control-Hint & Credit Footer Line */}
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-xs text-slate-400">
+        <div className="font-mono-num tracking-tight">
+          WASD Move · Mouse Look · LMB Attack · RMB Block · E Interact · Shift Sprint · Space Dodge · Q Potion · I Inventory · V Camera · Esc Pause
+        </div>
+        <div className="text-slate-300 font-medium whitespace-nowrap shrink-0">
+          Developed by <span className="text-sky-300 font-semibold">Cris Manzano</span>
+        </div>
       </div>
     </div>
   );

@@ -80,6 +80,10 @@ export function PauseAndGameOver() {
             <span>I — Inventory</span>
             <span>V — 1P / 3P Camera</span>
           </div>
+
+          <div className="mt-4 pt-3 border-t border-slate-800/80 text-center text-xs text-slate-400">
+            Developed by <span className="text-slate-200 font-semibold">Cris Manzano</span>
+          </div>
         </div>
       </div>
     );
