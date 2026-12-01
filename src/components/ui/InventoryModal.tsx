@@ -93,17 +93,17 @@ export function InventoryModal() {
           : null;
 
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/78 p-4 sm:p-6">
-      <div className="w-full max-w-5xl max-h-[88vh] bg-[#0b0e17] border border-slate-700/80 flex flex-col overflow-hidden">
+    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/78 p-2.5 sm:p-6">
+      <div className="w-full max-w-5xl max-h-[92dvh] bg-[#0b0e17] border border-slate-700/80 flex flex-col overflow-hidden">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800">
-          <div className="flex items-center gap-3">
-            <Backpack className="w-5 h-5 text-sky-400" />
-            <h2 className="font-display text-xl font-bold tracking-wide text-slate-100">
+        <div className="flex items-center justify-between px-4 sm:px-6 py-2.5 sm:py-4 border-b border-slate-800 shrink-0">
+          <div className="flex items-center gap-2.5">
+            <Backpack className="w-5 h-5 text-sky-400 shrink-0" />
+            <h2 className="font-display text-base sm:text-xl font-bold tracking-wide text-slate-100">
               Inventory & Equipment
             </h2>
-            <span className="text-xs text-slate-400 font-mono-num ml-2">
-              Level {level} · {gold} Gold
+            <span className="text-xs text-slate-400 font-mono-num ml-1">
+              Lvl {level} · {gold}g
             </span>
           </div>
           <button
@@ -111,14 +111,14 @@ export function InventoryModal() {
             className="h-9 px-3 bg-[#151a28] hover:bg-[#1e263a] border border-slate-700 text-slate-200 text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
           >
             <X className="w-4 h-4" />
-            <span>Close (I)</span>
+            <span>Close</span>
           </button>
         </div>
 
         {/* 3-Column Body */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 flex-1 min-h-0 overflow-y-auto lg:overflow-hidden">
+        <div className="grid grid-cols-1 md:grid-cols-12 flex-1 min-h-0 overflow-y-auto md:overflow-hidden">
           {/* LEFT COLUMN: Equipped Gear & Computed Character Stats */}
-          <div className="lg:col-span-4 border-b lg:border-b-0 lg:border-r border-slate-800 p-5 flex flex-col gap-5 overflow-y-auto">
+          <div className="md:col-span-4 border-b md:border-b-0 md:border-r border-slate-800 p-3.5 sm:p-5 flex flex-col gap-4 overflow-y-auto">
             <div>
               <h3 className="text-xs font-semibold text-slate-400 tracking-wide mb-3">
                 Equipped Gear
@@ -214,7 +214,7 @@ export function InventoryModal() {
           </div>
 
           {/* CENTER COLUMN: Filterable Inventory Grid */}
-          <div className="lg:col-span-4 border-b lg:border-b-0 lg:border-r border-slate-800 p-5 flex flex-col min-h-0">
+          <div className="md:col-span-4 border-b md:border-b-0 md:border-r border-slate-800 p-3.5 sm:p-5 flex flex-col min-h-0">
             <div className="flex items-center justify-between gap-2 mb-3">
               <span className="text-xs text-slate-400 font-mono-num">
                 Pack ({inventory.length} items)
@@ -291,7 +291,7 @@ export function InventoryModal() {
           </div>
 
           {/* RIGHT COLUMN: Item Inspector & Stat Comparison */}
-          <div className="lg:col-span-4 p-5 flex flex-col justify-between overflow-y-auto">
+          <div className="md:col-span-4 p-3.5 sm:p-5 flex flex-col justify-between overflow-y-auto">
             {selectedItem ? (
               <div>
                 <div className="flex items-center justify-between text-xs mb-1">

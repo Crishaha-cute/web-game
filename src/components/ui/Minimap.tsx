@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useGameStore } from '../../game/store';
 import { runtime } from '../../game/runtimeState';
 
-export function Minimap() {
+export function Minimap({ size = 144 }: { size?: number }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const dungeon = useGameStore((s) => s.dungeon);
 
@@ -13,19 +13,20 @@ export function Minimap() {
     if (!ctx) return;
 
     const draw = () => {
-      const size = canvas.width;
-      ctx.clearRect(0, 0, size, size);
+      const dim = canvas.width;
+      ctx.clearRect(0, 0, dim, dim);
 
       // Dark obsidian map backing
       ctx.fillStyle = 'rgba(10, 13, 22, 0.88)';
-      ctx.fillRect(0, 0, size, size);
+      ctx.fillRect(0, 0, dim, dim);
 
       const gw = dungeon.gridWidth;
       const gh = dungeon.gridHeight;
       const cs = dungeon.cellSize;
-      const scale = Math.min((size - 16) / gw, (size - 16) / gh);
-      const offX = (size - gw * scale) * 0.5;
-      const offZ = (size - gh * scale) * 0.5;
+      const pad = dim < 110 ? 10 : 16;
+      const scale = Math.min((dim - pad) / gw, (dim - pad) / gh);
+      const offX = (dim - gw * scale) * 0.5;
+      const offZ = (dim - gh * scale) * 0.5;
 
       // Draw explored walkable cells
       for (let z = 0; z < gh; z++) {
@@ -70,7 +71,7 @@ export function Minimap() {
         if (runtime.explored[gz * gw + gx] !== 1) continue;
         ctx.fillStyle = '#38bdf8';
         ctx.beginPath();
-        ctx.arc(toMapX(sh.x), toMapZ(sh.z), 2.8, 0, Math.PI * 2);
+        ctx.arc(toMapX(sh.x), toMapZ(sh.z), 2.4, 0, Math.PI * 2);
         ctx.fill();
       }
 
@@ -83,7 +84,7 @@ export function Minimap() {
       ctx.strokeStyle = runtime.exitUnlocked ? '#38bdf8' : '#f43f5e';
       ctx.lineWidth = exitSeen ? 2 : 1;
       ctx.beginPath();
-      ctx.arc(exX, exZ, exitSeen ? 4.2 : 3.0, 0, Math.PI * 2);
+      ctx.arc(exX, exZ, exitSeen ? 3.8 : 2.8, 0, Math.PI * 2);
       ctx.stroke();
 
       // Nearby living enemies
@@ -93,7 +94,7 @@ export function Minimap() {
         if (dist > 20) continue;
         ctx.fillStyle = e.isBoss ? '#c084fc' : '#f43f5e';
         ctx.beginPath();
-        ctx.arc(toMapX(e.x), toMapZ(e.z), e.isBoss ? 3.8 : 2.3, 0, Math.PI * 2);
+        ctx.arc(toMapX(e.x), toMapZ(e.z), e.isBoss ? 3.5 : 2.1, 0, Math.PI * 2);
         ctx.fill();
       }
 
@@ -107,24 +108,30 @@ export function Minimap() {
       ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
       ctx.beginPath();
       ctx.moveTo(px, pz);
-      ctx.arc(px, pz, 11, baseAngle - 0.52, baseAngle + 0.52);
+      ctx.arc(px, pz, dim < 110 ? 9 : 11, baseAngle - 0.52, baseAngle + 0.52);
       ctx.closePath();
       ctx.fill();
 
       ctx.fillStyle = '#f8fafc';
       ctx.beginPath();
-      ctx.arc(px, pz, 3, 0, Math.PI * 2);
+      ctx.arc(px, pz, 2.6, 0, Math.PI * 2);
       ctx.fill();
     };
 
     draw();
     const timer = window.setInterval(draw, 100);
     return () => window.clearInterval(timer);
-  }, [dungeon]);
+  }, [dungeon, size]);
 
   return (
     <div className="border border-slate-700/70 bg-[#0a0d16]/90 p-1">
-      <canvas ref={canvasRef} width={144} height={144} className="block w-[144px] h-[144px]" />
+      <canvas
+        ref={canvasRef}
+        width={size}
+        height={size}
+        style={{ width: size, height: size }}
+        className="block"
+      />
     </div>
   );
 }

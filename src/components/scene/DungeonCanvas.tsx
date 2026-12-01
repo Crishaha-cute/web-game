@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import * as THREE from 'three';
-import { Canvas } from '@react-three/fiber';
+import { Canvas, useThree } from '@react-three/fiber';
 import { useGameStore } from '../../game/store';
 import { isSoftwareGl } from '../../game/textures';
 import { EnvironmentSetup } from './EnvironmentSetup';
@@ -9,6 +9,38 @@ import { PlayerController } from './PlayerController';
 import { FirstPersonWeapon } from './FirstPersonWeapon';
 import { EnemyManager } from './EnemyManager';
 import { EffectsAndLoot } from './EffectsAndLoot';
+
+function OrientationResizeSync() {
+  const { gl, camera } = useThree();
+
+  useEffect(() => {
+    const syncSize = () => {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      if (w <= 0 || h <= 0) return;
+      gl.setSize(w, h, false);
+      if (camera instanceof THREE.PerspectiveCamera) {
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+      }
+    };
+
+    const onOrientationChange = () => {
+      syncSize();
+      window.setTimeout(syncSize, 150);
+      window.setTimeout(syncSize, 350);
+    };
+
+    window.addEventListener('orientationchange', onOrientationChange);
+    screen.orientation?.addEventListener?.('change', onOrientationChange);
+    return () => {
+      window.removeEventListener('orientationchange', onOrientationChange);
+      screen.orientation?.removeEventListener?.('change', onOrientationChange);
+    };
+  }, [gl, camera]);
+
+  return null;
+}
 
 export function DungeonCanvas() {
   const dungeon = useGameStore((s) => s.dungeon);
@@ -19,7 +51,7 @@ export function DungeonCanvas() {
     isSoftwareGl || lowQuality ? 0.85 : [1, 1.25];
 
   return (
-    <div className="fixed inset-0 w-full h-full bg-[#07090f]">
+    <div className="fixed inset-0 w-full h-[100dvh] bg-[#07090f] touch-game-surface">
       {contextLost && (
         <div className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-[#090b10] text-slate-200 p-6 text-center">
           <p className="font-display text-2xl tracking-wide text-amber-400">Graphics Context Paused</p>
@@ -58,6 +90,7 @@ export function DungeonCanvas() {
           });
         }}
       >
+        <OrientationResizeSync />
         <EnvironmentSetup dungeon={dungeon} />
         <DungeonWorld key={`world_${dungeon.seed}`} dungeon={dungeon} />
         <PlayerController dungeon={dungeon} />

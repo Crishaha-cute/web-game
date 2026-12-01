@@ -99,9 +99,27 @@ export const runtime = {
   exitUnlocked: false,
   interactRequested: false,
 
-  // Input state
+  // Input state (desktop + mobile touch unified)
   keysHeld: new Set<string>(),
+  joyX: 0, // -1 (left) .. +1 (right)
+  joyY: 0, // -1 (backward) .. +1 (forward)
+  joySprint: false,
+  touchAttackHeld: false,
+  attackRequested: false,
+  jumpRequested: false,
+  dodgeRequested: false,
 };
+
+export function resetTouchInputs() {
+  runtime.joyX = 0;
+  runtime.joyY = 0;
+  runtime.joySprint = false;
+  runtime.touchAttackHeld = false;
+  runtime.attackRequested = false;
+  runtime.jumpRequested = false;
+  runtime.dodgeRequested = false;
+  runtime.isBlocking = false;
+}
 
 export function resetRuntimeForDungeon(dungeon: DungeonData) {
   runtime.px = dungeon.spawnPos.x;
@@ -127,6 +145,7 @@ export function resetRuntimeForDungeon(dungeon: DungeonData) {
   runtime.hitstopTimer = 0;
   runtime.shakeTrauma = 0;
   runtime.interactRequested = false;
+  resetTouchInputs();
 
   // Clone mutable floor entities
   runtime.enemies = dungeon.initialEnemies.map((e) => ({ ...e }));

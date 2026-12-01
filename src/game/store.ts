@@ -11,7 +11,7 @@ import {
 } from './types';
 import { generateDungeon } from './dungeonGenerator';
 import { createHealthPotion, createStarterWeapon, rollUpgradeOptions } from './items';
-import { resetRuntimeForDungeon, runtime } from './runtimeState';
+import { resetRuntimeForDungeon, resetTouchInputs, runtime } from './runtimeState';
 import { audio } from './audio';
 
 const STORAGE_KEY = 'dungeon_zero_progress_v1';
@@ -110,6 +110,7 @@ interface GameStoreState {
   healFlash: number;
   muted: boolean;
   lowQuality: boolean;
+  touchControlsMode: 'auto' | 'on' | 'off';
   persistent: PersistentProgress;
 
   // Computed helper
@@ -125,6 +126,7 @@ interface GameStoreState {
   toggleThirdPerson: () => void;
   toggleMute: () => void;
   toggleLowQuality: () => void;
+  cycleTouchControlsMode: () => void;
   setPointerLocked: (locked: boolean) => void;
   syncHudVitals: (stamina: number, maxStamina: number) => void;
   setInteractPrompt: (prompt: InteractPrompt | null) => void;
@@ -195,6 +197,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   healFlash: 0,
   muted: initialPersistent.muted,
   lowQuality: Boolean(initialPersistent.lowQuality),
+  touchControlsMode: 'auto',
   persistent: initialPersistent,
 
   getComputedStats: () => {
@@ -333,8 +336,11 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   },
 
   setPhase: (phase) => {
-    if (phase !== 'playing' && document.pointerLockElement) {
-      document.exitPointerLock?.();
+    if (phase !== 'playing') {
+      resetTouchInputs();
+      if (document.pointerLockElement) {
+        document.exitPointerLock?.();
+      }
     }
     set({ phase });
   },
@@ -342,6 +348,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   toggleInventory: () => {
     const curr = get().phase;
     if (curr === 'playing') {
+      resetTouchInputs();
       if (document.pointerLockElement) document.exitPointerLock?.();
       set({ phase: 'inventory' });
     } else if (curr === 'inventory') {
@@ -369,6 +376,14 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     savePersistent(nextPersistent);
     set({ lowQuality: next, persistent: nextPersistent });
     get().pushToast(next ? 'Graphics: Performance Mode' : 'Graphics: Standard Mode', '#38bdf8');
+  },
+
+  cycleTouchControlsMode: () => {
+    const curr = get().touchControlsMode;
+    const next: 'auto' | 'on' | 'off' = curr === 'off' ? 'auto' : 'off';
+    if (next === 'off') resetTouchInputs();
+    set({ touchControlsMode: next });
+    get().pushToast(`Touch Controls: ${next === 'off' ? 'Off' : 'On'}`, '#38bdf8');
   },
 
   setPointerLocked: (locked) => set({ pointerLocked: locked }),
@@ -558,6 +573,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       const stats = get().getComputedStats();
       const healed = Math.min(stats.maxHp, get().hp + Math.round(stats.maxHp * 0.3));
       audio.playLevelUp();
+      resetTouchInputs();
       if (document.pointerLockElement) document.exitPointerLock?.();
       set({
         maxHp: stats.maxHp,
@@ -640,6 +656,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     });
 
     if (nextHp <= 0) {
+      resetTouchInputs();
       if (document.pointerLockElement) document.exitPointerLock?.();
       set({ phase: 'gameover' });
     }
