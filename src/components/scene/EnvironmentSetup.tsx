@@ -4,29 +4,28 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { DungeonData } from '../../game/types';
 import { runtime } from '../../game/runtimeState';
-import { isSoftwareGl } from '../../game/textures';
 
 interface EnvironmentSetupProps {
   dungeon: DungeonData;
 }
 
-const MAX_POOLED_LIGHTS = 5;
-
 export function EnvironmentSetup({ dungeon }: EnvironmentSetupProps) {
   const { gl, scene } = useThree();
-  const keyLightRef = useRef<THREE.DirectionalLight>(null);
   const playerTorchRef = useRef<THREE.PointLight>(null);
-  const poolRefs = useRef<Array<THREE.PointLight | null>>([]);
+  const accentLightRef = useRef<THREE.PointLight>(null);
   const dustRef = useRef<THREE.Points>(null);
 
-  // Studio RoomEnvironment PMREM for PBR metallic & crystal highlights
+  const nearestIdxRef = useRef(-1);
+  const scanTimerRef = useRef(0);
+
+  // Lightweight RoomEnvironment PMREM for PBR metallic & crystal highlights
   useEffect(() => {
     const pmrem = new THREE.PMREMGenerator(gl);
     const envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
     scene.environment = envRT.texture;
-    scene.environmentIntensity = 0.42;
+    scene.environmentIntensity = 0.45;
     scene.background = new THREE.Color('#07090f');
-    scene.fog = new THREE.FogExp2('#07090f', 0.042);
+    scene.fog = new THREE.FogExp2('#07090f', 0.05);
 
     return () => {
       scene.environment = null;
@@ -35,9 +34,9 @@ export function EnvironmentSetup({ dungeon }: EnvironmentSetupProps) {
     };
   }, [gl, scene]);
 
-  // Ambient floating dust motes / arcane embers
+  // Lightweight ambient floating dust motes / arcane embers (80 particles)
   const dustGeo = useMemo(() => {
-    const count = 160;
+    const count = 80;
     const positions = new Float32Array(count * 3);
     const colors = new Float32Array(count * 3);
     const cWarm = new THREE.Color('#fbbf24');
@@ -45,9 +44,9 @@ export function EnvironmentSetup({ dungeon }: EnvironmentSetupProps) {
     const cViolet = new THREE.Color('#a855f7');
 
     for (let i = 0; i < count; i++) {
-      positions[i * 3] = (Math.random() - 0.5) * 26;
-      positions[i * 3 + 1] = 0.3 + Math.random() * 3.6;
-      positions[i * 3 + 2] = (Math.random() - 0.5) * 26;
+      positions[i * 3] = (Math.random() - 0.5) * 22;
+      positions[i * 3 + 1] = 0.35 + Math.random() * 3.4;
+      positions[i * 3 + 2] = (Math.random() - 0.5) * 22;
 
       const pick = i % 3 === 0 ? cWarm : i % 3 === 1 ? cBlue : cViolet;
       colors[i * 3] = pick.r;
@@ -64,126 +63,118 @@ export function EnvironmentSetup({ dungeon }: EnvironmentSetupProps) {
     return () => dustGeo.dispose();
   }, [dustGeo]);
 
-  // Pre-build combined list of light anchors (torches + crystals + exit portal)
+  // Pre-build flat list of room light anchors (zero allocations per frame)
   const lightSources = useMemo(() => {
-    const list: Array<{ x: number; y: number; z: number; color: string; baseIntensity: number; flicker: boolean }> = [];
+    const list: Array<{ x: number; y: number; z: number; color: THREE.Color; baseIntensity: number; flicker: boolean }> = [];
     for (const t of dungeon.torches) {
-      list.push({ x: t.x, y: t.y + 0.25, z: t.z, color: t.color, baseIntensity: 11, flicker: true });
+      list.push({
+        x: t.x,
+        y: t.y + 0.25,
+        z: t.z,
+        color: new THREE.Color(t.color),
+        baseIntensity: 12,
+        flicker: true,
+      });
     }
     for (const c of dungeon.crystals) {
-      list.push({ x: c.x, y: 1.0, z: c.z, color: c.color, baseIntensity: 7.5, flicker: false });
+      list.push({
+        x: c.x,
+        y: 1.1,
+        z: c.z,
+        color: new THREE.Color(c.color),
+        baseIntensity: 9,
+        flicker: false,
+      });
     }
     list.push({
       x: dungeon.exitPos.x,
       y: 2.0,
       z: dungeon.exitPos.z,
-      color: dungeon.isBossFloor ? '#c084fc' : '#38bdf8',
-      baseIntensity: 14,
+      color: new THREE.Color(dungeon.isBossFloor ? '#c084fc' : '#38bdf8'),
+      baseIntensity: 15,
       flicker: false,
     });
     return list;
   }, [dungeon]);
 
-  const poolIndices = useMemo(() => Array.from({ length: MAX_POOLED_LIGHTS }, (_, i) => i), []);
-
-  useFrame(({ clock }) => {
+  useFrame(({ clock }, rawDt) => {
+    const dt = Math.min(rawDt, 0.05);
     const t = clock.getElapsedTime();
     const px = runtime.px;
     const pz = runtime.pz;
 
-    // Move subtle shadow-casting overhead key light with player
-    if (keyLightRef.current) {
-      keyLightRef.current.position.set(px + 6, 14, pz + 5);
-      keyLightRef.current.target.position.set(px, 0, pz);
-      keyLightRef.current.target.updateMatrixWorld();
-    }
-
-    // Personal warm lantern aura around player so immediate corridors stay readable
+    // Personal warm lantern aura around player
     if (playerTorchRef.current) {
       playerTorchRef.current.position.set(px, runtime.py + 1.85, pz);
-      playerTorchRef.current.intensity = 6.2 + Math.sin(t * 7.5) * 0.45;
+      playerTorchRef.current.intensity = 7.4 + Math.sin(t * 7.5) * 0.45;
     }
 
-    // Assign pooled point lights to the nearest torches/crystals to the player
-    if (lightSources.length > 0) {
-      const ranked = lightSources
-        .map((src, idx) => {
-          const dx = src.x - px;
-          const dz = src.z - pz;
-          return { idx, distSq: dx * dx + dz * dz };
-        })
-        .sort((a, b) => a.distSq - b.distSq);
-
-      for (let i = 0; i < MAX_POOLED_LIGHTS; i++) {
-        const light = poolRefs.current[i];
-        if (!light) continue;
-        const pick = ranked[i];
-        if (pick && pick.distSq < 460) {
-          const src = lightSources[pick.idx];
-          light.visible = true;
-          light.position.set(src.x, src.y, src.z);
-          light.color.set(src.color);
-          const flick = src.flicker
-            ? 0.86 + Math.sin(t * 9.3 + pick.idx * 2.1) * 0.1 + Math.cos(t * 16.7 + pick.idx) * 0.05
-            : 0.92 + Math.sin(t * 2.4 + pick.idx) * 0.12;
-          light.intensity = src.baseIntensity * flick;
-        } else {
-          light.visible = false;
+    // Zero-allocation throttled nearest-light lookup (~6Hz) for the single room accent PointLight
+    scanTimerRef.current -= dt;
+    if (scanTimerRef.current <= 0 && lightSources.length > 0) {
+      scanTimerRef.current = 0.16;
+      let bestIdx = -1;
+      let bestDistSq = 320;
+      for (let i = 0; i < lightSources.length; i++) {
+        const s = lightSources[i];
+        const dx = s.x - px;
+        const dz = s.z - pz;
+        const dSq = dx * dx + dz * dz;
+        if (dSq < bestDistSq) {
+          bestDistSq = dSq;
+          bestIdx = i;
         }
+      }
+      nearestIdxRef.current = bestIdx;
+    }
+
+    if (accentLightRef.current) {
+      const idx = nearestIdxRef.current;
+      if (idx >= 0 && idx < lightSources.length) {
+        const src = lightSources[idx];
+        accentLightRef.current.visible = true;
+        accentLightRef.current.position.set(src.x, src.y, src.z);
+        accentLightRef.current.color.copy(src.color);
+        const flick = src.flicker
+          ? 0.88 + Math.sin(t * 9.5 + idx) * 0.12
+          : 0.92 + Math.sin(t * 2.4 + idx) * 0.1;
+        accentLightRef.current.intensity = src.baseIntensity * flick;
+      } else {
+        accentLightRef.current.visible = false;
       }
     }
 
-    // Drift dust motes centered loosely on player room
+    // Drift dust motes centered loosely on player
     if (dustRef.current) {
-      dustRef.current.position.set(px, Math.sin(t * 0.6) * 0.18, pz);
+      dustRef.current.position.set(px, Math.sin(t * 0.6) * 0.16, pz);
       dustRef.current.rotation.y = t * 0.025;
     }
   });
 
   return (
     <>
-      {/* Cool abyssal navy hemisphere fill contrasting warm torchlight */}
-      <hemisphereLight args={['#3b5284', '#111520', 0.65]} />
+      {/* Balanced cool navy / warm charcoal hemisphere fill */}
+      <hemisphereLight args={['#4a68a6', '#161b29', 0.85]} />
 
-      {/* Directional key light for crisp spatial depth & shadows */}
-      <directionalLight
-        ref={keyLightRef}
-        color="#c7d8ff"
-        intensity={0.55}
-        castShadow={!isSoftwareGl}
-        shadow-mapSize-width={1024}
-        shadow-mapSize-height={1024}
-        shadow-camera-left={-18}
-        shadow-camera-right={18}
-        shadow-camera-top={18}
-        shadow-camera-bottom={-18}
-        shadow-camera-near={1}
-        shadow-camera-far={34}
-        shadow-bias={-0.0005}
-        shadow-normalBias={0.02}
-      />
+      {/* Static directional fill light for architectural bevel readability (no heavy shadow-map pass) */}
+      <directionalLight position={[12, 22, 10]} color="#c9dbff" intensity={0.62} />
 
-      {/* Player adventurer lantern */}
+      {/* Player warm adventurer lantern */}
       <pointLight
         ref={playerTorchRef}
         color="#ffbe76"
-        intensity={6.2}
-        distance={14}
-        decay={1.8}
+        intensity={7.4}
+        distance={16}
+        decay={1.75}
       />
 
-      {/* Pooled local torch & arcane crystal point lights */}
-      {poolIndices.map((idx) => (
-        <pointLight
-          key={idx}
-          ref={(el) => {
-            poolRefs.current[idx] = el;
-          }}
-          distance={16}
-          decay={1.85}
-          intensity={10}
-        />
-      ))}
+      {/* Single pooled local torch / arcane crystal / portal accent light */}
+      <pointLight
+        ref={accentLightRef}
+        distance={18}
+        decay={1.8}
+        intensity={12}
+      />
 
       {/* Subtle drifting dungeon dust / arcane embers */}
       <points ref={dustRef} geometry={dustGeo}>
@@ -191,7 +182,7 @@ export function EnvironmentSetup({ dungeon }: EnvironmentSetupProps) {
           size={0.075}
           vertexColors
           transparent
-          opacity={0.55}
+          opacity={0.5}
           depthWrite={false}
           blending={THREE.AdditiveBlending}
         />

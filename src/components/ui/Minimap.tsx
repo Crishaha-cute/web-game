@@ -12,8 +12,6 @@ export function Minimap() {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    let rafId = 0;
-
     const draw = () => {
       const size = canvas.width;
       ctx.clearRect(0, 0, size, size);
@@ -117,12 +115,11 @@ export function Minimap() {
       ctx.beginPath();
       ctx.arc(px, pz, 3, 0, Math.PI * 2);
       ctx.fill();
-
-      rafId = requestAnimationFrame(draw);
     };
 
-    rafId = requestAnimationFrame(draw);
-    return () => cancelAnimationFrame(rafId);
+    draw();
+    const timer = window.setInterval(draw, 100);
+    return () => window.clearInterval(timer);
   }, [dungeon]);
 
   return (

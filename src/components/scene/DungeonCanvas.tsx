@@ -12,7 +12,11 @@ import { EffectsAndLoot } from './EffectsAndLoot';
 
 export function DungeonCanvas() {
   const dungeon = useGameStore((s) => s.dungeon);
+  const lowQuality = useGameStore((s) => s.lowQuality);
   const [contextLost, setContextLost] = useState(false);
+
+  const effectiveDpr: number | [number, number] =
+    isSoftwareGl || lowQuality ? 0.85 : [1, 1.25];
 
   return (
     <div className="fixed inset-0 w-full h-full bg-[#07090f]">
@@ -32,14 +36,15 @@ export function DungeonCanvas() {
       )}
 
       <Canvas
-        shadows={!isSoftwareGl}
-        dpr={isSoftwareGl ? 1 : [1, 1.75]}
-        camera={{ fov: 74, near: 0.1, far: 95, position: [0, 2, 0] }}
+        shadows={false}
+        dpr={effectiveDpr}
+        camera={{ fov: 74, near: 0.1, far: 48, position: [0, 2, 0] }}
         gl={{
-          antialias: !isSoftwareGl,
+          antialias: !isSoftwareGl && !lowQuality,
           powerPreference: 'high-performance',
+          stencil: false,
           toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: 1.15,
+          toneMappingExposure: 1.18,
         }}
         onCreated={({ gl }) => {
           gl.outputColorSpace = THREE.SRGBColorSpace;

@@ -6,34 +6,44 @@ export function TitleScreen() {
   const phase = useGameStore((s) => s.phase);
   const persistent = useGameStore((s) => s.persistent);
   const muted = useGameStore((s) => s.muted);
+  const lowQuality = useGameStore((s) => s.lowQuality);
   const startNewRun = useGameStore((s) => s.startNewRun);
   const toggleMute = useGameStore((s) => s.toggleMute);
+  const toggleLowQuality = useGameStore((s) => s.toggleLowQuality);
 
   if (phase !== 'title') return null;
 
   return (
     <div className="fixed inset-0 z-30 flex flex-col justify-between p-8 md:p-14 bg-gradient-to-r from-[#07090f]/92 via-[#07090f]/58 to-transparent">
-      {/* Top Row: Minimal Mute Toggle */}
+      {/* Top Row: Minimal Graphics & Mute Controls */}
       <div className="flex items-center justify-between">
         <div className="text-xs tracking-widest text-slate-400 font-medium">
           3D First-Person Roguelike
         </div>
-        <button
-          onClick={toggleMute}
-          className="h-9 px-3 bg-[#0e121e]/90 hover:bg-[#192033] border border-slate-700/70 text-slate-300 text-xs font-medium inline-flex items-center gap-2 cursor-pointer whitespace-nowrap"
-        >
-          {muted ? (
-            <>
-              <VolumeX className="w-4 h-4 text-rose-400" />
-              <span>Sound Off</span>
-            </>
-          ) : (
-            <>
-              <Volume2 className="w-4 h-4 text-sky-400" />
-              <span>Sound On</span>
-            </>
-          )}
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={toggleLowQuality}
+            className="h-9 px-3 bg-[#0e121e]/90 hover:bg-[#192033] border border-slate-700/70 text-slate-300 text-xs font-medium cursor-pointer whitespace-nowrap"
+          >
+            {lowQuality ? 'Graphics: Performance' : 'Graphics: Standard'}
+          </button>
+          <button
+            onClick={toggleMute}
+            className="h-9 px-3 bg-[#0e121e]/90 hover:bg-[#192033] border border-slate-700/70 text-slate-300 text-xs font-medium inline-flex items-center gap-2 cursor-pointer whitespace-nowrap"
+          >
+            {muted ? (
+              <>
+                <VolumeX className="w-4 h-4 text-rose-400" />
+                <span>Sound Off</span>
+              </>
+            ) : (
+              <>
+                <Volume2 className="w-4 h-4 text-sky-400" />
+                <span>Sound On</span>
+              </>
+            )}
+          </button>
+        </div>
       </div>
 
       {/* Main Left-Aligned Lockup Over Calm Negative Space */}

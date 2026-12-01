@@ -11,7 +11,7 @@ import {
 } from '../../game/dungeonGenerator';
 import { audio } from '../../game/audio';
 import { createHealthPotion, generateProceduralItem } from '../../game/items';
-import { isSoftwareGl } from '../../game/textures';
+import { ENEMY_MATS } from '../../game/enemyAssets';
 
 interface EnemyManagerProps {
   dungeon: DungeonData;
@@ -19,7 +19,7 @@ interface EnemyManagerProps {
 
 const _projVec = new THREE.Vector3();
 
-// Composite 3D models per enemy archetype (3-12 distinct PBR parts, bottom-center pivot)
+// Composite 3D models per enemy archetype using shared ENEMY_MATS (zero material/shader duplication!)
 function EnemyVisualMesh({
   enemy,
   groupRef,
@@ -34,9 +34,8 @@ function EnemyVisualMesh({
   return (
     <group ref={groupRef} position={[enemy.x, 0, enemy.z]}>
       {/* Ground Contact Shadow Disc */}
-      <mesh position={[0, 0.11, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <circleGeometry args={[enemy.radius * 0.95, 16]} />
-        <meshBasicMaterial color="#000000" transparent opacity={0.45} depthWrite={false} />
+      <mesh position={[0, 0.11, 0]} rotation={[-Math.PI / 2, 0, 0]} material={ENEMY_MATS.shadowDisc}>
+        <circleGeometry args={[enemy.radius * 0.95, 12]} />
       </mesh>
 
       {/* Windup Telegraph Ground Ring */}
@@ -44,325 +43,225 @@ function EnemyVisualMesh({
         ref={windupRingRef}
         position={[0, 0.13, 0]}
         rotation={[-Math.PI / 2, 0, 0]}
+        material={ENEMY_MATS.windupRing}
         visible={false}
       >
-        <ringGeometry args={[enemy.radius * 0.85, enemy.radius * 1.32, 20]} />
-        <meshBasicMaterial color="#f43f5e" transparent opacity={0.85} side={THREE.DoubleSide} />
+        <ringGeometry args={[enemy.radius * 0.85, enemy.radius * 1.32, 16]} />
       </mesh>
 
       {enemy.kind === 'slime' && (
         <group>
-          {/* Outer Gel Body */}
-          <mesh position={[0, 0.52, 0]} castShadow={!isSoftwareGl}>
-            <dodecahedronGeometry args={[0.62, 1]} />
-            <meshPhysicalMaterial
-              color="#10b981"
-              emissive="#065f46"
-              emissiveIntensity={0.65}
-              roughness={0.18}
-              metalness={0.05}
-              transparent
-              opacity={0.78}
-            />
+          <mesh position={[0, 0.52, 0]} material={ENEMY_MATS.slimeOuter}>
+            <dodecahedronGeometry args={[0.62, 0]} />
           </mesh>
-          {/* Inner Nucleus Core */}
-          <mesh position={[0, 0.5, 0]}>
+          <mesh position={[0, 0.5, 0]} material={ENEMY_MATS.slimeCore}>
             <octahedronGeometry args={[0.26, 0]} />
-            <meshStandardMaterial color="#34d399" emissive="#34d399" emissiveIntensity={1.6} />
           </mesh>
-          {/* Glowing Eyes */}
-          <mesh position={[-0.2, 0.62, 0.48]}>
-            <sphereGeometry args={[0.075, 8, 8]} />
-            <meshBasicMaterial color="#fef08a" />
+          <mesh position={[-0.2, 0.62, 0.48]} material={ENEMY_MATS.eyeYellow}>
+            <boxGeometry args={[0.11, 0.11, 0.08]} />
           </mesh>
-          <mesh position={[0.2, 0.62, 0.48]}>
-            <sphereGeometry args={[0.075, 8, 8]} />
-            <meshBasicMaterial color="#fef08a" />
+          <mesh position={[0.2, 0.62, 0.48]} material={ENEMY_MATS.eyeYellow}>
+            <boxGeometry args={[0.11, 0.11, 0.08]} />
           </mesh>
         </group>
       )}
 
       {enemy.kind === 'skeleton' && (
         <group>
-          {/* Legs */}
-          <mesh position={[-0.14, 0.45, 0]}>
-            <cylinderGeometry args={[0.05, 0.045, 0.85, 6]} />
-            <meshStandardMaterial color="#cbd5e1" roughness={0.78} />
+          <mesh position={[-0.14, 0.45, 0]} material={ENEMY_MATS.bone}>
+            <boxGeometry args={[0.09, 0.85, 0.09]} />
           </mesh>
-          <mesh position={[0.14, 0.45, 0]}>
-            <cylinderGeometry args={[0.05, 0.045, 0.85, 6]} />
-            <meshStandardMaterial color="#cbd5e1" roughness={0.78} />
+          <mesh position={[0.14, 0.45, 0]} material={ENEMY_MATS.bone}>
+            <boxGeometry args={[0.09, 0.85, 0.09]} />
           </mesh>
-          {/* Ribcage Torso */}
-          <mesh position={[0, 1.15, 0]} castShadow={!isSoftwareGl}>
+          <mesh position={[0, 1.15, 0]} material={ENEMY_MATS.bone}>
             <boxGeometry args={[0.46, 0.56, 0.24]} />
-            <meshStandardMaterial color="#d6d3d1" roughness={0.72} />
           </mesh>
-          {/* Iron Pauldrons */}
-          <mesh position={[-0.32, 1.36, 0]}>
-            <sphereGeometry args={[0.14, 8, 8]} />
-            <meshStandardMaterial color="#334155" metalness={0.85} roughness={0.35} />
+          <mesh position={[-0.32, 1.36, 0]} material={ENEMY_MATS.darkSteel}>
+            <dodecahedronGeometry args={[0.14, 0]} />
           </mesh>
-          <mesh position={[0.32, 1.36, 0]}>
-            <sphereGeometry args={[0.14, 8, 8]} />
-            <meshStandardMaterial color="#334155" metalness={0.85} roughness={0.35} />
+          <mesh position={[0.32, 1.36, 0]} material={ENEMY_MATS.darkSteel}>
+            <dodecahedronGeometry args={[0.14, 0]} />
           </mesh>
-          {/* Skull */}
-          <mesh position={[0, 1.66, 0]}>
+          <mesh position={[0, 1.66, 0]} material={ENEMY_MATS.boneBright}>
             <boxGeometry args={[0.32, 0.34, 0.32]} />
-            <meshStandardMaterial color="#e7e5e4" roughness={0.7} />
           </mesh>
-          {/* Glowing Azure Eye Sockets */}
-          <mesh position={[-0.08, 1.68, 0.165]}>
+          <mesh position={[-0.08, 1.68, 0.165]} material={ENEMY_MATS.eyeBlue}>
             <boxGeometry args={[0.07, 0.06, 0.02]} />
-            <meshBasicMaterial color="#38bdf8" />
           </mesh>
-          <mesh position={[0.08, 1.68, 0.165]}>
+          <mesh position={[0.08, 1.68, 0.165]} material={ENEMY_MATS.eyeBlue}>
             <boxGeometry args={[0.07, 0.06, 0.02]} />
-            <meshBasicMaterial color="#38bdf8" />
           </mesh>
-          {/* Rusted Blade */}
-          <mesh position={[0.42, 1.18, 0.36]} rotation={[0.55, 0, -0.15]}>
+          <mesh position={[0.42, 1.18, 0.36]} rotation={[0.55, 0, -0.15]} material={ENEMY_MATS.bladeSteel}>
             <boxGeometry args={[0.06, 0.92, 0.03]} />
-            <meshStandardMaterial color="#94a3b8" metalness={0.88} roughness={0.3} />
           </mesh>
-          {/* Round Buckler */}
-          <mesh position={[-0.38, 1.12, 0.26]} rotation={[0, 0.4, 0]}>
-            <cylinderGeometry args={[0.28, 0.28, 0.06, 10]} />
-            <meshStandardMaterial color="#475569" metalness={0.7} roughness={0.45} />
+          <mesh position={[-0.38, 1.12, 0.26]} rotation={[0, 0.4, 0]} material={ENEMY_MATS.bucklerIron}>
+            <cylinderGeometry args={[0.28, 0.28, 0.06, 8]} />
           </mesh>
         </group>
       )}
 
       {enemy.kind === 'goblin' && (
         <group>
-          {/* Hunched Legs */}
-          <mesh position={[-0.14, 0.3, 0]}>
+          <mesh position={[-0.14, 0.3, 0]} material={ENEMY_MATS.goblinLeg}>
             <boxGeometry args={[0.14, 0.52, 0.18]} />
-            <meshStandardMaterial color="#2f4f3e" roughness={0.82} />
           </mesh>
-          <mesh position={[0.14, 0.3, 0]}>
+          <mesh position={[0.14, 0.3, 0]} material={ENEMY_MATS.goblinLeg}>
             <boxGeometry args={[0.14, 0.52, 0.18]} />
-            <meshStandardMaterial color="#2f4f3e" roughness={0.82} />
           </mesh>
-          {/* Leather Tunic Body */}
-          <mesh position={[0, 0.78, 0.05]} rotation={[0.22, 0, 0]} castShadow={!isSoftwareGl}>
+          <mesh position={[0, 0.78, 0.05]} rotation={[0.22, 0, 0]} material={ENEMY_MATS.goblinLeather}>
             <boxGeometry args={[0.44, 0.52, 0.28]} />
-            <meshStandardMaterial color="#4a3728" roughness={0.88} />
           </mesh>
-          {/* Goblin Head */}
-          <mesh position={[0, 1.18, 0.12]}>
+          <mesh position={[0, 1.18, 0.12]} material={ENEMY_MATS.goblinSkin}>
             <dodecahedronGeometry args={[0.22, 0]} />
-            <meshStandardMaterial color="#4d7c59" roughness={0.75} />
           </mesh>
-          {/* Pointed Ears */}
-          <mesh position={[-0.28, 1.22, 0.1]} rotation={[0, 0, 1.1]}>
+          <mesh position={[-0.28, 1.22, 0.1]} rotation={[0, 0, 1.1]} material={ENEMY_MATS.goblinSkin}>
             <coneGeometry args={[0.06, 0.26, 4]} />
-            <meshStandardMaterial color="#4d7c59" roughness={0.75} />
           </mesh>
-          <mesh position={[0.28, 1.22, 0.1]} rotation={[0, 0, -1.1]}>
+          <mesh position={[0.28, 1.22, 0.1]} rotation={[0, 0, -1.1]} material={ENEMY_MATS.goblinSkin}>
             <coneGeometry args={[0.06, 0.26, 4]} />
-            <meshStandardMaterial color="#4d7c59" roughness={0.75} />
           </mesh>
-          {/* Amber Eyes */}
-          <mesh position={[-0.08, 1.2, 0.31]}>
-            <sphereGeometry args={[0.045, 6, 6]} />
-            <meshBasicMaterial color="#fbbf24" />
+          <mesh position={[-0.08, 1.2, 0.31]} material={ENEMY_MATS.eyeAmber}>
+            <boxGeometry args={[0.07, 0.06, 0.04]} />
           </mesh>
-          <mesh position={[0.08, 1.2, 0.31]}>
-            <sphereGeometry args={[0.045, 6, 6]} />
-            <meshBasicMaterial color="#fbbf24" />
+          <mesh position={[0.08, 1.2, 0.31]} material={ENEMY_MATS.eyeAmber}>
+            <boxGeometry args={[0.07, 0.06, 0.04]} />
           </mesh>
-          {/* Twin Jagged Daggers */}
-          <mesh position={[0.34, 0.82, 0.34]} rotation={[1.0, 0, 0]}>
+          <mesh position={[0.34, 0.82, 0.34]} rotation={[1.0, 0, 0]} material={ENEMY_MATS.daggerSteel}>
             <coneGeometry args={[0.05, 0.48, 4]} />
-            <meshStandardMaterial color="#cbd5e1" metalness={0.92} roughness={0.22} />
           </mesh>
-          <mesh position={[-0.34, 0.82, 0.34]} rotation={[1.0, 0, 0]}>
+          <mesh position={[-0.34, 0.82, 0.34]} rotation={[1.0, 0, 0]} material={ENEMY_MATS.daggerSteel}>
             <coneGeometry args={[0.05, 0.48, 4]} />
-            <meshStandardMaterial color="#cbd5e1" metalness={0.92} roughness={0.22} />
           </mesh>
         </group>
       )}
 
       {enemy.kind === 'dark_mage' && (
         <group>
-          {/* Floating Tattered Robe */}
-          <mesh position={[0, 0.96, 0]} castShadow={!isSoftwareGl}>
-            <coneGeometry args={[0.48, 1.56, 8]} />
-            <meshStandardMaterial color="#1e1b4b" roughness={0.88} metalness={0.12} />
+          <mesh position={[0, 0.96, 0]} material={ENEMY_MATS.mageRobe}>
+            <coneGeometry args={[0.48, 1.56, 7]} />
           </mesh>
-          {/* Arcane Sash */}
-          <mesh position={[0, 1.15, 0]}>
-            <cylinderGeometry args={[0.32, 0.38, 0.18, 8]} />
-            <meshStandardMaterial color="#4c1d95" roughness={0.65} />
+          <mesh position={[0, 1.15, 0]} material={ENEMY_MATS.mageSash}>
+            <cylinderGeometry args={[0.32, 0.38, 0.18, 7]} />
           </mesh>
-          {/* Hooded Cowl */}
-          <mesh position={[0, 1.82, 0]}>
+          <mesh position={[0, 1.82, 0]} material={ENEMY_MATS.mageHood}>
             <coneGeometry args={[0.28, 0.48, 6]} />
-            <meshStandardMaterial color="#171436" roughness={0.9} />
           </mesh>
-          {/* Glowing Void Eyes */}
-          <mesh position={[-0.08, 1.72, 0.18]}>
-            <sphereGeometry args={[0.048, 6, 6]} />
-            <meshBasicMaterial color="#d8b4fe" />
+          <mesh position={[-0.08, 1.72, 0.18]} material={ENEMY_MATS.eyeViolet}>
+            <boxGeometry args={[0.07, 0.06, 0.04]} />
           </mesh>
-          <mesh position={[0.08, 1.72, 0.18]}>
-            <sphereGeometry args={[0.048, 6, 6]} />
-            <meshBasicMaterial color="#d8b4fe" />
+          <mesh position={[0.08, 1.72, 0.18]} material={ENEMY_MATS.eyeViolet}>
+            <boxGeometry args={[0.07, 0.06, 0.04]} />
           </mesh>
-          {/* Floating Runic Halo Ring */}
-          <mesh position={[0, 1.78, -0.1]} rotation={[0.3, 0, 0]}>
-            <torusGeometry args={[0.42, 0.025, 6, 18]} />
-            <meshStandardMaterial color="#a855f7" emissive="#a855f7" emissiveIntensity={1.8} />
+          <mesh position={[0, 1.78, -0.1]} rotation={[0.3, 0, 0]} material={ENEMY_MATS.arcanePurple}>
+            <torusGeometry args={[0.42, 0.025, 5, 14]} />
           </mesh>
-          {/* Void Staff */}
-          <mesh position={[0.44, 1.15, 0.28]}>
-            <cylinderGeometry args={[0.032, 0.03, 1.75, 6]} />
-            <meshStandardMaterial color="#1e293b" metalness={0.6} roughness={0.4} />
+          <mesh position={[0.44, 1.15, 0.28]} material={ENEMY_MATS.darkSteel}>
+            <cylinderGeometry args={[0.032, 0.03, 1.75, 5]} />
           </mesh>
-          <mesh position={[0.44, 2.08, 0.28]}>
+          <mesh position={[0.44, 2.08, 0.28]} material={ENEMY_MATS.arcanePurple}>
             <octahedronGeometry args={[0.14, 0]} />
-            <meshStandardMaterial color="#c084fc" emissive="#a855f7" emissiveIntensity={2.4} />
           </mesh>
         </group>
       )}
 
       {enemy.kind === 'guardian' && (
         <group>
-          {/* Heavy Greaves */}
-          <mesh position={[-0.24, 0.52, 0]}>
+          <mesh position={[-0.24, 0.52, 0]} material={ENEMY_MATS.guardGreave}>
             <boxGeometry args={[0.28, 1.0, 0.34]} />
-            <meshStandardMaterial color="#273042" metalness={0.82} roughness={0.34} />
           </mesh>
-          <mesh position={[0.24, 0.52, 0]}>
+          <mesh position={[0.24, 0.52, 0]} material={ENEMY_MATS.guardGreave}>
             <boxGeometry args={[0.28, 1.0, 0.34]} />
-            <meshStandardMaterial color="#273042" metalness={0.82} roughness={0.34} />
           </mesh>
-          {/* Armored Cuirass */}
-          <mesh position={[0, 1.48, 0]} castShadow={!isSoftwareGl}>
+          <mesh position={[0, 1.48, 0]} material={ENEMY_MATS.guardCuirass}>
             <boxGeometry args={[0.92, 1.02, 0.56]} />
-            <meshStandardMaterial color="#1f2937" metalness={0.86} roughness={0.3} />
           </mesh>
-          {/* Chest Core Vent */}
-          <mesh position={[0, 1.54, 0.29]}>
+          <mesh position={[0, 1.54, 0.29]} material={ENEMY_MATS.arcaneBlue}>
             <octahedronGeometry args={[0.16, 0]} />
-            <meshStandardMaterial color="#38bdf8" emissive="#0284c7" emissiveIntensity={2.2} />
           </mesh>
-          {/* Massive Pauldrons */}
-          <mesh position={[-0.64, 1.86, 0]}>
+          <mesh position={[-0.64, 1.86, 0]} material={ENEMY_MATS.darkSteel}>
             <dodecahedronGeometry args={[0.28, 0]} />
-            <meshStandardMaterial color="#334155" metalness={0.88} roughness={0.28} />
           </mesh>
-          <mesh position={[0.64, 1.86, 0]}>
+          <mesh position={[0.64, 1.86, 0]} material={ENEMY_MATS.darkSteel}>
             <dodecahedronGeometry args={[0.28, 0]} />
-            <meshStandardMaterial color="#334155" metalness={0.88} roughness={0.28} />
           </mesh>
-          {/* Horned Sentinel Helm */}
-          <mesh position={[0, 2.24, 0]}>
+          <mesh position={[0, 2.24, 0]} material={ENEMY_MATS.guardHelm}>
             <boxGeometry args={[0.44, 0.48, 0.46]} />
-            <meshStandardMaterial color="#1e293b" metalness={0.9} roughness={0.26} />
           </mesh>
-          <mesh position={[0, 2.24, 0.24]}>
+          <mesh position={[0, 2.24, 0.24]} material={ENEMY_MATS.eyeBlue}>
             <boxGeometry args={[0.3, 0.08, 0.04]} />
-            <meshBasicMaterial color="#38bdf8" />
           </mesh>
-          {/* Halberd */}
-          <mesh position={[0.74, 1.45, 0.36]} rotation={[0.25, 0, 0]}>
-            <cylinderGeometry args={[0.04, 0.04, 2.5, 6]} />
-            <meshStandardMaterial color="#475569" metalness={0.8} roughness={0.35} />
+          <mesh position={[0.74, 1.45, 0.36]} rotation={[0.25, 0, 0]} material={ENEMY_MATS.bucklerIron}>
+            <cylinderGeometry args={[0.04, 0.04, 2.5, 5]} />
           </mesh>
-          <mesh position={[0.74, 2.48, 0.64]}>
+          <mesh position={[0.74, 2.48, 0.64]} material={ENEMY_MATS.daggerSteel}>
             <boxGeometry args={[0.06, 0.68, 0.38]} />
-            <meshStandardMaterial color="#cbd5e1" metalness={0.95} roughness={0.18} />
           </mesh>
         </group>
       )}
 
       {enemy.kind === 'boss' && (
         <group>
-          {/* Titanic Armored Legs */}
-          <mesh position={[-0.4, 0.72, 0]} castShadow={!isSoftwareGl}>
+          <mesh position={[-0.4, 0.72, 0]} material={ENEMY_MATS.bossArmorDark}>
             <boxGeometry args={[0.42, 1.4, 0.48]} />
-            <meshStandardMaterial color="#181c28" metalness={0.84} roughness={0.34} />
           </mesh>
-          <mesh position={[0.4, 0.72, 0]} castShadow={!isSoftwareGl}>
+          <mesh position={[0.4, 0.72, 0]} material={ENEMY_MATS.bossArmorDark}>
             <boxGeometry args={[0.42, 1.4, 0.48]} />
-            <meshStandardMaterial color="#181c28" metalness={0.84} roughness={0.34} />
           </mesh>
-          {/* Obsidian Breastplate */}
-          <mesh position={[0, 2.02, 0]} castShadow={!isSoftwareGl}>
+          <mesh position={[0, 2.02, 0]} material={ENEMY_MATS.bossArmorDark}>
             <boxGeometry args={[1.45, 1.38, 0.82]} />
-            <meshStandardMaterial color="#111522" metalness={0.88} roughness={0.28} />
           </mesh>
-          {/* Glowing Boss Abyssal Heart Core */}
-          <mesh position={[0, 2.08, 0.44]}>
+          <mesh
+            position={[0, 2.08, 0.44]}
+            material={enemy.phase === 2 ? ENEMY_MATS.bossCoreP2 : ENEMY_MATS.bossCoreP1}
+          >
             <octahedronGeometry args={[0.3, 0]} />
-            <meshStandardMaterial
-              color={enemy.phase === 2 ? '#f43f5e' : '#c084fc'}
-              emissive={enemy.phase === 2 ? '#e11d48' : '#a855f7'}
-              emissiveIntensity={2.8}
-            />
           </mesh>
-          {/* Spiked Pauldrons */}
-          <mesh position={[-0.96, 2.56, 0]}>
+          <mesh position={[-0.96, 2.56, 0]} material={ENEMY_MATS.bossArmorMid}>
             <dodecahedronGeometry args={[0.42, 0]} />
-            <meshStandardMaterial color="#272f44" metalness={0.9} roughness={0.25} />
           </mesh>
-          <mesh position={[0.96, 2.56, 0]}>
+          <mesh position={[0.96, 2.56, 0]} material={ENEMY_MATS.bossArmorMid}>
             <dodecahedronGeometry args={[0.42, 0]} />
-            <meshStandardMaterial color="#272f44" metalness={0.9} roughness={0.25} />
           </mesh>
-          {/* Crowned Sovereign Helm */}
-          <mesh position={[0, 3.04, 0]}>
+          <mesh position={[0, 3.04, 0]} material={ENEMY_MATS.bossArmorDark}>
             <boxGeometry args={[0.6, 0.66, 0.62]} />
-            <meshStandardMaterial color="#0f1320" metalness={0.9} roughness={0.24} />
           </mesh>
-          {/* Twin Crown Horns */}
-          <mesh position={[-0.36, 3.48, 0]} rotation={[0, 0, 0.35]}>
+          <mesh position={[-0.36, 3.48, 0]} rotation={[0, 0, 0.35]} material={ENEMY_MATS.bossGold}>
             <coneGeometry args={[0.11, 0.64, 5]} />
-            <meshStandardMaterial color="#d99b26" metalness={0.92} roughness={0.22} />
           </mesh>
-          <mesh position={[0.36, 3.48, 0]} rotation={[0, 0, -0.35]}>
+          <mesh position={[0.36, 3.48, 0]} rotation={[0, 0, -0.35]} material={ENEMY_MATS.bossGold}>
             <coneGeometry args={[0.11, 0.64, 5]} />
-            <meshStandardMaterial color="#d99b26" metalness={0.92} roughness={0.22} />
           </mesh>
-          {/* Burning Visor Eyes */}
-          <mesh position={[0, 3.06, 0.32]}>
+          <mesh
+            position={[0, 3.06, 0.32]}
+            material={enemy.phase === 2 ? ENEMY_MATS.bossVisorP2 : ENEMY_MATS.bossVisorP1}
+          >
             <boxGeometry args={[0.42, 0.1, 0.04]} />
-            <meshBasicMaterial color={enemy.phase === 2 ? '#fb7185' : '#c084fc'} />
           </mesh>
-          {/* Floating Orbiting Halo */}
-          <mesh position={[0, 2.95, -0.22]} rotation={[0.2, 0, 0]}>
-            <torusGeometry args={[0.92, 0.05, 8, 24]} />
-            <meshStandardMaterial
-              color={enemy.phase === 2 ? '#f43f5e' : '#a855f7'}
-              emissive={enemy.phase === 2 ? '#f43f5e' : '#a855f7'}
-              emissiveIntensity={2.0}
-            />
+          <mesh
+            position={[0, 2.95, -0.22]}
+            rotation={[0.2, 0, 0]}
+            material={enemy.phase === 2 ? ENEMY_MATS.bossCoreP2 : ENEMY_MATS.bossCoreP1}
+          >
+            <torusGeometry args={[0.92, 0.05, 6, 18]} />
           </mesh>
-          {/* Colossal Runic Greatblade */}
-          <mesh position={[1.1, 1.95, 0.56]} rotation={[0.45, 0, -0.1]}>
+          <mesh position={[1.1, 1.95, 0.56]} rotation={[0.45, 0, -0.1]} material={ENEMY_MATS.bladeSteel}>
             <boxGeometry args={[0.16, 2.65, 0.08]} />
-            <meshStandardMaterial color="#94a3b8" metalness={0.95} roughness={0.16} />
           </mesh>
-          <mesh position={[1.1, 2.02, 0.62]} rotation={[0.45, 0, -0.1]}>
+          <mesh
+            position={[1.1, 2.02, 0.62]}
+            rotation={[0.45, 0, -0.1]}
+            material={enemy.phase === 2 ? ENEMY_MATS.bossCoreP2 : ENEMY_MATS.bossCoreP1}
+          >
             <boxGeometry args={[0.05, 2.2, 0.04]} />
-            <meshStandardMaterial
-              color={enemy.phase === 2 ? '#f43f5e' : '#c084fc'}
-              emissive={enemy.phase === 2 ? '#f43f5e' : '#a855f7'}
-              emissiveIntensity={2.4}
-            />
           </mesh>
         </group>
       )}
 
-      {/* World-Space Overhead HP Bar (hidden when full HP or for Boss which uses HUD bar) */}
       {!enemy.isBoss && (
         <group position={[0, enemy.height + 0.34, 0]}>
-          <mesh ref={hpBarRef} visible={false}>
+          <mesh ref={hpBarRef} material={ENEMY_MATS.hpBar} visible={false}>
             <planeGeometry args={[1.0, 0.1]} />
-            <meshBasicMaterial color="#ef4444" side={THREE.DoubleSide} />
           </mesh>
         </group>
       )}
@@ -376,10 +275,12 @@ export function EnemyManager({ dungeon }: EnemyManagerProps) {
   const groupRefs = useRef<Map<string, THREE.Group>>(new Map());
   const hpBarRefs = useRef<Map<string, THREE.Mesh>>(new Map());
   const windupRefs = useRef<Map<string, THREE.Mesh>>(new Map());
+  const pathCacheRef = useRef<Map<string, { x: number; z: number; nextRefresh: number }>>(new Map());
   const seenVersionRef = useRef(runtime.enemyVersion);
 
   useEffect(() => {
     setEnemyList([...runtime.enemies]);
+    pathCacheRef.current.clear();
     seenVersionRef.current = runtime.enemyVersion;
   }, [dungeon]);
 
@@ -414,14 +315,14 @@ export function EnemyManager({ dungeon }: EnemyManagerProps) {
       enemy.height * 0.55,
       enemy.z,
       isCrit ? '#fbbf24' : '#f43f5e',
-      isCrit ? 18 : 10,
-      isCrit ? 5.2 : 3.6,
+      isCrit ? 14 : 8,
+      isCrit ? 5.0 : 3.5,
       0.13
     );
 
     if (isCrit || enemy.isBoss) {
-      runtime.hitstopTimer = isCrit ? 0.048 : 0.025;
-      runtime.shakeTrauma = Math.min(1, runtime.shakeTrauma + (isCrit ? 0.38 : 0.16));
+      runtime.hitstopTimer = isCrit ? 0.045 : 0.024;
+      runtime.shakeTrauma = Math.min(1, runtime.shakeTrauma + (isCrit ? 0.36 : 0.16));
     }
 
     if (lifesteal > 0) {
@@ -437,35 +338,34 @@ export function EnemyManager({ dungeon }: EnemyManagerProps) {
       screenY: scr.y,
     });
 
-    // Boss Phase 2 enrage transition at 50% HP
     if (enemy.isBoss && enemy.phase === 1 && enemy.hp > 0 && enemy.hp <= enemy.maxHp * 0.5) {
       enemy.phase = 2;
       enemy.speed *= 1.24;
       enemy.attackCooldown *= 0.8;
       audio.playBossRoar();
-      runtime.shakeTrauma = 0.85;
-      spawnParticles(enemy.x, 1.8, enemy.z, '#f43f5e', 34, 7.5, 0.22);
+      runtime.shakeTrauma = 0.82;
+      spawnParticles(enemy.x, 1.8, enemy.z, '#f43f5e', 26, 7.2, 0.2);
       state.pushToast(`${enemy.name} enters Phase II — Enraged!`, '#f43f5e');
+      // Refresh visual mesh to switch Boss Phase 2 crimson core/visor
+      setEnemyList([...runtime.enemies]);
     }
 
-    // Handle Death
     if (enemy.hp <= 0) {
       enemy.state = 'dead';
-      enemy.deathTimer = 0.55;
+      enemy.deathTimer = 0.52;
       audio.playEnemyDeath();
       spawnParticles(
         enemy.x,
         enemy.height * 0.5,
         enemy.z,
         enemy.isBoss ? '#fbbf24' : '#a855f7',
-        enemy.isBoss ? 48 : 22,
-        enemy.isBoss ? 8.0 : 5.0,
-        0.18
+        enemy.isBoss ? 36 : 16,
+        enemy.isBoss ? 7.5 : 4.8,
+        0.16
       );
 
       state.gainXp(enemy.xpReward, enemy.isBoss);
 
-      // Drop Coins
       runtime.loot.push({
         id: `coin_${Date.now()}_${Math.random()}`,
         x: enemy.x + (Math.random() - 0.5) * 0.7,
@@ -477,12 +377,10 @@ export function EnemyManager({ dungeon }: EnemyManagerProps) {
         spawnTime: performance.now() / 1000,
       });
 
-      // Drop Gear / Potions
       if (enemy.isBoss) {
         state.setActiveBoss(null);
         state.setExitUnlocked(true);
         state.pushToast(`${enemy.name} vanquished! The Exit Portal is now unsealed.`, '#fbbf24');
-        // Guaranteed Epic/Legendary Boss Drops
         for (let k = 0; k < 2; k++) {
           const ang = k * Math.PI + 0.4;
           runtime.loot.push({
@@ -530,13 +428,12 @@ export function EnemyManager({ dungeon }: EnemyManagerProps) {
     if (state.phase !== 'playing') return;
     if (runtime.hitstopTimer > 0) return;
 
-    // 1. Resolve Pending Player Attack (Melee Arc or Astral Staff Projectile)
+    // 1. Resolve Pending Player Attack
     if (runtime.pendingAttack) {
       const atk = runtime.pendingAttack;
       runtime.pendingAttack = null;
 
       if (atk.isStaff) {
-        // Spawn homing-free high-speed player arcane bolt
         runtime.projectiles.push({
           id: `pbolt_${Date.now()}_${Math.random()}`,
           fromPlayer: true,
@@ -553,7 +450,6 @@ export function EnemyManager({ dungeon }: EnemyManagerProps) {
           maxLife: 1.4,
         });
       } else {
-        // Melee cone + distance check
         for (const enemy of runtime.enemies) {
           if (enemy.state === 'dead') continue;
           const dx = enemy.x - atk.originX;
@@ -581,10 +477,9 @@ export function EnemyManager({ dungeon }: EnemyManagerProps) {
       p.y += p.vy * dt;
       p.z += p.vz * dt;
 
-      // Wall hit check
       const col = resolveCircleDungeonCollision(dungeon, runtime.doors, p.x, p.z, p.radius * 0.7);
       if (col.collided || p.life <= 0 || p.y < 0.1 || p.y > dungeon.wallHeight - 0.1) {
-        spawnParticles(p.x, Math.max(0.2, p.y), p.z, p.color, 8, 3.0, 0.1);
+        spawnParticles(p.x, Math.max(0.2, p.y), p.z, p.color, 6, 3.0, 0.1);
         runtime.projectiles.splice(i, 1);
         continue;
       }
@@ -612,7 +507,6 @@ export function EnemyManager({ dungeon }: EnemyManagerProps) {
         }
         if (hit) runtime.projectiles.splice(i, 1);
       } else {
-        // Enemy magic bolt hitting player
         const dPlayer = Math.hypot(p.x - runtime.px, p.z - runtime.pz);
         if (dPlayer < 0.65 + p.radius && Math.abs(p.y - (runtime.py + 1.15)) < 1.1) {
           if (runtime.invulnTimer <= 0) {
@@ -620,7 +514,7 @@ export function EnemyManager({ dungeon }: EnemyManagerProps) {
               runtime.isBlocking && performance.now() - runtime.blockStartTime < 280;
             state.takePlayerDamage(p.damage, runtime.isBlocking, perfect);
             runtime.invulnTimer = 0.45;
-            spawnParticles(p.x, p.y, p.z, perfect ? '#38bdf8' : p.color, 12, 4.0, 0.13);
+            spawnParticles(p.x, p.y, p.z, perfect ? '#38bdf8' : p.color, 10, 4.0, 0.13);
           }
           runtime.projectiles.splice(i, 1);
         }
@@ -646,7 +540,7 @@ export function EnemyManager({ dungeon }: EnemyManagerProps) {
       }
     }
 
-    // 4. Update Enemy AI, Pathfinding, Attacks & Visual Transforms
+    // 4. Update Enemy AI, Throttled BFS Navigation & Distance-Culled Meshes
     let activeBossHud: EnemyEntity | null = null;
     let removedAny = false;
 
@@ -656,34 +550,43 @@ export function EnemyManager({ dungeon }: EnemyManagerProps) {
       const hpMesh = hpBarRefs.current.get(enemy.id);
       const windupRing = windupRefs.current.get(enemy.id);
 
-      // Death animation shrink & removal
       if (enemy.state === 'dead') {
         enemy.deathTimer -= dt;
         if (grp) {
-          const s = Math.max(0.01, enemy.deathTimer / 0.55);
+          grp.visible = true;
+          const s = Math.max(0.01, enemy.deathTimer / 0.52);
           grp.scale.set(s, s * 0.4, s);
           grp.position.y = (1 - s) * -0.25;
         }
         if (enemy.deathTimer <= 0) {
+          pathCacheRef.current.delete(enemy.id);
           runtime.enemies.splice(i, 1);
           removedAny = true;
         }
         continue;
       }
 
+      const dxPlayer = runtime.px - enemy.x;
+      const dzPlayer = runtime.pz - enemy.z;
+      const distSq = dxPlayer * dxPlayer + dzPlayer * dzPlayer;
+
+      // Distance-cull far idle enemies completely behind fog (> 30m)
+      if (distSq > 900 && enemy.state === 'idle' && !enemy.isBoss) {
+        if (grp && grp.visible) grp.visible = false;
+        continue;
+      }
+      if (grp && !grp.visible) grp.visible = true;
+
+      const distToPlayer = Math.sqrt(distSq);
+
       if (enemy.hitFlash > 0) enemy.hitFlash = Math.max(0, enemy.hitFlash - dt);
       if (enemy.stunTimer > 0) enemy.stunTimer = Math.max(0, enemy.stunTimer - dt);
       if (enemy.attackTimer > 0) enemy.attackTimer = Math.max(0, enemy.attackTimer - dt);
-
-      const dxPlayer = runtime.px - enemy.x;
-      const dzPlayer = runtime.pz - enemy.z;
-      const distToPlayer = Math.hypot(dxPlayer, dzPlayer);
 
       if (enemy.isBoss && distToPlayer < 24) {
         activeBossHud = enemy;
       }
 
-      // Apply decaying knockback
       if (Math.hypot(enemy.knockbackX, enemy.knockbackZ) > 0.15) {
         const res = resolveCircleDungeonCollision(
           dungeon,
@@ -702,7 +605,6 @@ export function EnemyManager({ dungeon }: EnemyManagerProps) {
         distToPlayer < enemy.detectionRange &&
         hasLineOfSight(dungeon, runtime.doors, enemy.x, enemy.z, runtime.px, runtime.pz);
 
-      // AI State Machine
       if (enemy.stunTimer <= 0) {
         if (enemy.state === 'idle') {
           if (canSee || distToPlayer < 6.5) {
@@ -713,7 +615,6 @@ export function EnemyManager({ dungeon }: EnemyManagerProps) {
             }
           }
         } else if (enemy.state === 'windup') {
-          // Face player during telegraph windup
           enemy.rotY = Math.atan2(dxPlayer, dzPlayer);
           enemy.windupTimer -= dt;
           if (enemy.windupTimer <= 0) {
@@ -721,7 +622,6 @@ export function EnemyManager({ dungeon }: EnemyManagerProps) {
             enemy.state = 'chase';
             enemy.attackTimer = enemy.attackCooldown;
 
-            // Execute Enemy Attack
             if (enemy.kind === 'dark_mage') {
               const dirLen = distToPlayer || 1;
               audio.playSpellCast(false);
@@ -741,7 +641,6 @@ export function EnemyManager({ dungeon }: EnemyManagerProps) {
                 maxLife: 2.6,
               });
             } else if (enemy.isBoss && distToPlayer > enemy.attackRange + 0.8) {
-              // Boss Ranged Arcane Volley
               audio.playSpellCast(false);
               const baseAng = Math.atan2(dxPlayer, dzPlayer);
               const spreads = enemy.phase === 2 ? [-0.26, 0, 0.26] : [0];
@@ -764,22 +663,19 @@ export function EnemyManager({ dungeon }: EnemyManagerProps) {
                 });
               }
             } else if (distToPlayer <= enemy.attackRange + 1.05) {
-              // Melee strike hits player
               if (runtime.invulnTimer <= 0) {
                 const perfect =
                   runtime.isBlocking && performance.now() - runtime.blockStartTime < 280;
                 state.takePlayerDamage(enemy.damage, runtime.isBlocking, perfect);
                 runtime.invulnTimer = 0.55;
                 if (perfect) {
-                  // Stun enemy on perfect parry!
                   enemy.stunTimer = 1.25;
-                  spawnParticles(enemy.x, enemy.height * 0.6, enemy.z, '#38bdf8', 16, 4.5, 0.14);
+                  spawnParticles(enemy.x, enemy.height * 0.6, enemy.z, '#38bdf8', 12, 4.5, 0.14);
                 }
               }
             }
           }
         } else if (enemy.state === 'chase') {
-          // Boss special ground-slam shockwave in Phase 2 (or periodically in Phase 1)
           if (enemy.isBoss) {
             enemy.specialTimer -= dt;
             if (enemy.specialTimer <= 0 && distToPlayer < 13) {
@@ -800,7 +696,6 @@ export function EnemyManager({ dungeon }: EnemyManagerProps) {
             }
           }
 
-          // Check attack range
           const inAttackRange =
             enemy.kind === 'dark_mage'
               ? distToPlayer <= enemy.attackRange && canSee
@@ -818,31 +713,44 @@ export function EnemyManager({ dungeon }: EnemyManagerProps) {
                   ? 0.55
                   : 0.42;
           } else {
-            // Move intelligently via BFS step or direct line of sight
             const keepDistance = enemy.kind === 'dark_mage' && distToPlayer < 6.0 && canSee;
-            const target = getNextPathTarget(
-              dungeon,
-              runtime.doors,
-              enemy.x,
-              enemy.z,
-              runtime.px,
-              runtime.pz
-            );
-            const tdx = target.x - enemy.x;
-            const tdz = target.z - enemy.z;
+
+            // Throttled staggered BFS path target refresh (~3.5Hz per enemy instead of 60Hz!)
+            let cached = pathCacheRef.current.get(enemy.id);
+            if (!cached || t >= cached.nextRefresh) {
+              const nextTgt = canSee
+                ? { x: runtime.px, z: runtime.pz }
+                : getNextPathTarget(
+                    dungeon,
+                    runtime.doors,
+                    enemy.x,
+                    enemy.z,
+                    runtime.px,
+                    runtime.pz
+                  );
+              cached = {
+                x: nextTgt.x,
+                z: nextTgt.z,
+                nextRefresh: t + 0.26 + (enemy.animSeed % 0.14),
+              };
+              pathCacheRef.current.set(enemy.id, cached);
+            }
+
+            const tdx = cached.x - enemy.x;
+            const tdz = cached.z - enemy.z;
             const tLen = Math.hypot(tdx, tdz) || 1;
             const moveSign = keepDistance ? -0.65 : 1;
 
-            // Separation from other enemies so they don't stack into one point
             let sepX = 0;
             let sepZ = 0;
             for (const other of runtime.enemies) {
               if (other === enemy || other.state === 'dead') continue;
               const sdx = enemy.x - other.x;
               const sdz = enemy.z - other.z;
-              const sDist = Math.hypot(sdx, sdz);
               const minSep = enemy.radius + other.radius + 0.35;
-              if (sDist > 0.001 && sDist < minSep) {
+              const sDistSq = sdx * sdx + sdz * sdz;
+              if (sDistSq > 0.0001 && sDistSq < minSep * minSep) {
+                const sDist = Math.sqrt(sDistSq);
                 sepX += (sdx / sDist) * (minSep - sDist) * 2.5;
                 sepZ += (sdz / sDist) * (minSep - sDist) * 2.5;
               }
@@ -861,7 +769,6 @@ export function EnemyManager({ dungeon }: EnemyManagerProps) {
             enemy.x = resolved.x;
             enemy.z = resolved.z;
 
-            // Smooth turn toward movement/player
             const desiredRot = Math.atan2(dxPlayer, dzPlayer);
             let diff = desiredRot - enemy.rotY;
             while (diff > Math.PI) diff -= Math.PI * 2;
@@ -871,7 +778,6 @@ export function EnemyManager({ dungeon }: EnemyManagerProps) {
         }
       }
 
-      // Sync 3D Group Transform & Procedural Animations
       if (grp) {
         const hop =
           enemy.kind === 'slime'
@@ -885,7 +791,6 @@ export function EnemyManager({ dungeon }: EnemyManagerProps) {
         grp.position.set(enemy.x, hop, enemy.z);
         grp.rotation.y = enemy.rotY;
 
-        // Squash-and-stretch on Slime / Hit Flash pulse / Windup lean
         if (enemy.hitFlash > 0) {
           const pulse = 1 + enemy.hitFlash * 0.7;
           grp.scale.set(pulse, 1 / Math.sqrt(pulse), pulse);
@@ -899,7 +804,6 @@ export function EnemyManager({ dungeon }: EnemyManagerProps) {
         }
       }
 
-      // Windup telegraph floor ring
       if (windupRing) {
         windupRing.visible = enemy.isWindingUp;
         if (enemy.isWindingUp) {
@@ -908,7 +812,6 @@ export function EnemyManager({ dungeon }: EnemyManagerProps) {
         }
       }
 
-      // Overhead world-space HP bar
       if (hpMesh && !enemy.isBoss) {
         const injured = enemy.hp < enemy.maxHp;
         hpMesh.visible = injured;
@@ -920,7 +823,6 @@ export function EnemyManager({ dungeon }: EnemyManagerProps) {
       }
     }
 
-    // Update Boss HUD state
     if (activeBossHud) {
       state.setActiveBoss({
         id: activeBossHud.id,

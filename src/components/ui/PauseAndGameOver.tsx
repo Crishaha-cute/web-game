@@ -10,12 +10,14 @@ export function PauseAndGameOver() {
   const gold = useGameStore((s) => s.gold);
   const thirdPerson = useGameStore((s) => s.thirdPerson);
   const muted = useGameStore((s) => s.muted);
+  const lowQuality = useGameStore((s) => s.lowQuality);
   const persistent = useGameStore((s) => s.persistent);
 
   const setPhase = useGameStore((s) => s.setPhase);
   const startNewRun = useGameStore((s) => s.startNewRun);
   const toggleThirdPerson = useGameStore((s) => s.toggleThirdPerson);
   const toggleMute = useGameStore((s) => s.toggleMute);
+  const toggleLowQuality = useGameStore((s) => s.toggleLowQuality);
 
   if (phase === 'paused') {
     return (
@@ -55,6 +57,12 @@ export function PauseAndGameOver() {
                 Audio: {muted ? 'Muted' : 'Enabled'}
               </button>
             </div>
+            <button
+              onClick={toggleLowQuality}
+              className="w-full py-2.5 px-4 bg-[#141928] hover:bg-[#1c2338] border border-slate-700 text-slate-200 text-xs font-medium cursor-pointer"
+            >
+              Graphics: {lowQuality ? 'Performance (Fastest)' : 'Standard'}
+            </button>
             <button
               onClick={startNewRun}
               className="w-full py-2.5 px-4 bg-[#141928] hover:bg-[#1c2338] border border-slate-700 text-slate-200 font-medium text-sm cursor-pointer"

@@ -37,7 +37,7 @@ function seededRand(seed: number) {
 }
 
 function createStoneBrickTextures(): { map: THREE.CanvasTexture; bump: THREE.CanvasTexture } {
-  const size = 512;
+  const size = 256;
   const colorCanvas = document.createElement('canvas');
   colorCanvas.width = size;
   colorCanvas.height = size;
@@ -60,31 +60,31 @@ function createStoneBrickTextures(): { map: THREE.CanvasTexture; bump: THREE.Can
   const cols = 4;
   const rowH = size / rows;
   const colW = size / cols;
-  const mortar = 5;
+  const mortar = 3;
 
   for (let r = 0; r < rows; r++) {
     const offset = (r % 2) * (colW * 0.5);
     for (let col = -1; col <= cols; col++) {
       const x = col * colW + offset;
       const y = r * rowH;
-      const shade = 26 + Math.floor(rand() * 20);
-      const blueTint = 10 + Math.floor(rand() * 14);
+      const shade = 28 + Math.floor(rand() * 20);
+      const blueTint = 12 + Math.floor(rand() * 14);
       c.fillStyle = `rgb(${shade}, ${shade + 4}, ${shade + blueTint})`;
       c.fillRect(x + mortar, y + mortar, colW - mortar * 2, rowH - mortar * 2);
 
       // Subtle beveled top highlight & bottom shadow
-      c.fillStyle = `rgba(120, 145, 190, ${0.06 + rand() * 0.06})`;
-      c.fillRect(x + mortar, y + mortar, colW - mortar * 2, 4);
+      c.fillStyle = `rgba(130, 155, 200, ${0.07 + rand() * 0.06})`;
+      c.fillRect(x + mortar, y + mortar, colW - mortar * 2, 2);
       c.fillStyle = 'rgba(0,0,0,0.35)';
-      c.fillRect(x + mortar, y + rowH - mortar - 5, colW - mortar * 2, 5);
+      c.fillRect(x + mortar, y + rowH - mortar - 3, colW - mortar * 2, 3);
 
       // Grain & weathered mineral noise
-      for (let g = 0; g < 18; g++) {
+      for (let g = 0; g < 10; g++) {
         const gx = x + mortar + rand() * (colW - mortar * 2);
         const gy = y + mortar + rand() * (rowH - mortar * 2);
-        const gw = 2 + rand() * 8;
-        const gh = 1 + rand() * 4;
-        c.fillStyle = rand() > 0.5 ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.16)';
+        const gw = 2 + rand() * 5;
+        const gh = 1 + rand() * 3;
+        c.fillStyle = rand() > 0.5 ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.16)';
         c.fillRect(gx, gy, gw, gh);
       }
 
@@ -94,10 +94,10 @@ function createStoneBrickTextures(): { map: THREE.CanvasTexture; bump: THREE.Can
     }
   }
 
-  // Subtle damp moss/mineral streaks near base
+  // Baked base-of-wall ambient occlusion gradient
   const grad = c.createLinearGradient(0, size * 0.65, 0, size);
-  grad.addColorStop(0, 'rgba(10, 15, 28, 0)');
-  grad.addColorStop(1, 'rgba(8, 18, 26, 0.45)');
+  grad.addColorStop(0, 'rgba(8, 12, 22, 0)');
+  grad.addColorStop(1, 'rgba(6, 12, 20, 0.52)');
   c.fillStyle = grad;
   c.fillRect(0, 0, size, size);
 
@@ -114,7 +114,7 @@ function createStoneBrickTextures(): { map: THREE.CanvasTexture; bump: THREE.Can
 }
 
 function createFlagstoneFloorTextures(): { map: THREE.CanvasTexture; bump: THREE.CanvasTexture } {
-  const size = 512;
+  const size = 256;
   const colorCanvas = document.createElement('canvas');
   colorCanvas.width = size;
   colorCanvas.height = size;
@@ -134,27 +134,26 @@ function createFlagstoneFloorTextures(): { map: THREE.CanvasTexture; bump: THREE
 
   const tiles = 4;
   const step = size / tiles;
-  const gap = 6;
+  const gap = 3;
 
   for (let ty = 0; ty < tiles; ty++) {
     for (let tx = 0; tx < tiles; tx++) {
       const x = tx * step;
       const y = ty * step;
-      const base = 24 + Math.floor(rand() * 16);
-      c.fillStyle = `rgb(${base}, ${base + 4}, ${base + 12})`;
+      const base = 26 + Math.floor(rand() * 16);
+      c.fillStyle = `rgb(${base}, ${base + 4}, ${base + 14})`;
       c.fillRect(x + gap, y + gap, step - gap * 2, step - gap * 2);
 
       // Subtle inner carved border
-      c.strokeStyle = 'rgba(130, 155, 200, 0.08)';
-      c.lineWidth = 2;
-      c.strokeRect(x + gap + 6, y + gap + 6, step - gap * 2 - 12, step - gap * 2 - 12);
+      c.strokeStyle = 'rgba(130, 155, 200, 0.09)';
+      c.lineWidth = 1.5;
+      c.strokeRect(x + gap + 3, y + gap + 3, step - gap * 2 - 6, step - gap * 2 - 6);
 
-      // Cracks & stone pitting
-      for (let i = 0; i < 24; i++) {
+      for (let i = 0; i < 12; i++) {
         const px = x + gap + rand() * (step - gap * 2);
         const py = y + gap + rand() * (step - gap * 2);
-        c.fillStyle = rand() > 0.5 ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.18)';
-        c.fillRect(px, py, 2 + rand() * 5, 2 + rand() * 5);
+        c.fillStyle = rand() > 0.5 ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.18)';
+        c.fillRect(px, py, 2 + rand() * 4, 2 + rand() * 4);
       }
 
       const bv = 160 + Math.floor(rand() * 55);
@@ -176,7 +175,7 @@ function createFlagstoneFloorTextures(): { map: THREE.CanvasTexture; bump: THREE
 }
 
 function createWoodTexture(): THREE.CanvasTexture {
-  const size = 256;
+  const size = 128;
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
@@ -192,19 +191,17 @@ function createWoodTexture(): THREE.CanvasTexture {
     const x = i * pw;
     const tone = Math.floor(rand() * 14);
     c.fillStyle = `rgb(${56 + tone}, ${36 + Math.floor(tone * 0.6)}, ${22 + Math.floor(tone * 0.4)})`;
-    c.fillRect(x + 2, 0, pw - 4, size);
+    c.fillRect(x + 1, 0, pw - 2, size);
 
-    // Wood grain lines
-    for (let g = 0; g < 16; g++) {
-      c.fillStyle = rand() > 0.5 ? 'rgba(0,0,0,0.18)' : 'rgba(180,120,70,0.07)';
-      c.fillRect(x + 3 + rand() * (pw - 6), 0, 1.5, size);
+    for (let g = 0; g < 10; g++) {
+      c.fillStyle = rand() > 0.5 ? 'rgba(0,0,0,0.18)' : 'rgba(180,120,70,0.08)';
+      c.fillRect(x + 2 + rand() * (pw - 4), 0, 1, size);
     }
   }
 
-  // Iron cross bands
   c.fillStyle = '#1f242e';
-  c.fillRect(0, 36, size, 16);
-  c.fillRect(0, size - 52, size, 16);
+  c.fillRect(0, 18, size, 8);
+  c.fillRect(0, size - 26, size, 8);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -214,7 +211,7 @@ function createWoodTexture(): THREE.CanvasTexture {
 }
 
 function createPillarTexture(): THREE.CanvasTexture {
-  const size = 256;
+  const size = 128;
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
@@ -223,21 +220,19 @@ function createPillarTexture(): THREE.CanvasTexture {
   c.fillStyle = '#1b2030';
   c.fillRect(0, 0, size, size);
 
-  // Fluted vertical ribs
-  for (let x = 0; x < size; x += 16) {
+  for (let x = 0; x < size; x += 8) {
     c.fillStyle = 'rgba(255,255,255,0.05)';
-    c.fillRect(x, 0, 6, size);
+    c.fillRect(x, 0, 3, size);
     c.fillStyle = 'rgba(0,0,0,0.28)';
-    c.fillRect(x + 6, 0, 6, size);
+    c.fillRect(x + 3, 0, 3, size);
   }
 
-  // Carved subtle arcane rune band across midsection
   c.fillStyle = '#0d1322';
   c.fillRect(0, size * 0.44, size, size * 0.12);
   c.fillStyle = '#38bdf8';
-  for (let x = 8; x < size; x += 24) {
-    c.fillRect(x, size * 0.48, 10, 3);
-    c.fillRect(x + 4, size * 0.46, 2, 14);
+  for (let x = 4; x < size; x += 12) {
+    c.fillRect(x, size * 0.48, 5, 2);
+    c.fillRect(x + 2, size * 0.46, 1, 7);
   }
 
   const tex = new THREE.CanvasTexture(canvas);
@@ -257,14 +252,15 @@ export function getDungeonMaterials(maxAnisotropy = 4): DungeonMaterialSet {
   const woodTex = createWoodTexture();
   const pillarTex = createPillarTexture();
 
+  const aniso = isSoftwareGl ? 1 : Math.min(maxAnisotropy, 4);
   [wallTex.map, wallTex.bump, floorTex.map, floorTex.bump, woodTex, pillarTex].forEach((t) => {
-    t.anisotropy = isSoftwareGl ? 1 : Math.min(maxAnisotropy, 8);
+    t.anisotropy = aniso;
   });
 
   const wall = new THREE.MeshStandardMaterial({
     map: wallTex.map,
     bumpMap: wallTex.bump,
-    bumpScale: 0.08,
+    bumpScale: 0.06,
     roughness: 0.88,
     metalness: 0.08,
   });
@@ -272,17 +268,15 @@ export function getDungeonMaterials(maxAnisotropy = 4): DungeonMaterialSet {
   const floor = new THREE.MeshStandardMaterial({
     map: floorTex.map,
     bumpMap: floorTex.bump,
-    bumpScale: 0.06,
+    bumpScale: 0.05,
     roughness: 0.78,
     metalness: 0.12,
   });
 
-  const ceiling = new THREE.MeshStandardMaterial({
-    color: '#101420',
+  const ceiling = new THREE.MeshLambertMaterial({
+    color: '#111624',
     map: wallTex.map,
-    roughness: 0.94,
-    metalness: 0.05,
-  });
+  }) as unknown as THREE.MeshStandardMaterial;
 
   const pillar = new THREE.MeshStandardMaterial({
     map: pillarTex,

@@ -927,7 +927,19 @@ export function hasLineOfSight(
   return true;
 }
 
-// Lightweight BFS path step for enemies navigating corridors around walls
+// Pre-allocated zero-GC BFS scratch buffers
+let _bfsCap = 0;
+let _bfsVisited = new Uint8Array(0);
+let _bfsParent = new Int32Array(0);
+let _bfsQueue = new Int32Array(0);
+const _bfsDirs = [
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+] as const;
+
+// Zero-allocation BFS path step for enemies navigating corridors around walls
 export function getNextPathTarget(
   dungeon: DungeonData,
   doors: DoorProp[],
@@ -952,27 +964,30 @@ export function getNextPathTarget(
 
   const w = dungeon.gridWidth;
   const h = dungeon.gridHeight;
+  const total = w * h;
+  if (_bfsCap < total) {
+    _bfsCap = total;
+    _bfsVisited = new Uint8Array(total);
+    _bfsParent = new Int32Array(total);
+    _bfsQueue = new Int32Array(total);
+  } else {
+    _bfsVisited.fill(0, 0, total);
+  }
+
   const startIdx = startGz * w + startGx;
   const targetIdx = targetGz * w + targetGx;
 
-  const visited = new Uint8Array(w * h);
-  const parent = new Int32Array(w * h).fill(-1);
-  const queue: number[] = [startIdx];
-  visited[startIdx] = 1;
-
-  const dirs = [
-    [1, 0],
-    [-1, 0],
-    [0, 1],
-    [0, -1],
-  ];
+  _bfsVisited[startIdx] = 1;
+  _bfsParent[startIdx] = -1;
+  _bfsQueue[0] = startIdx;
 
   let found = false;
   let explored = 0;
   let head = 0;
+  let tail = 1;
 
-  while (head < queue.length && explored < 180) {
-    const curr = queue[head++];
+  while (head < tail && explored < 140) {
+    const curr = _bfsQueue[head++];
     explored++;
     if (curr === targetIdx) {
       found = true;
@@ -980,15 +995,15 @@ export function getNextPathTarget(
     }
     const cx = curr % w;
     const cz = (curr - cx) / w;
-    for (const [dx, dz] of dirs) {
-      const nx = cx + dx;
-      const nz = cz + dz;
+    for (let d = 0; d < 4; d++) {
+      const nx = cx + _bfsDirs[d][0];
+      const nz = cz + _bfsDirs[d][1];
       if (!isWalkableCell(dungeon, nx, nz, doors)) continue;
       const nIdx = nz * w + nx;
-      if (!visited[nIdx]) {
-        visited[nIdx] = 1;
-        parent[nIdx] = curr;
-        queue.push(nIdx);
+      if (_bfsVisited[nIdx] === 0) {
+        _bfsVisited[nIdx] = 1;
+        _bfsParent[nIdx] = curr;
+        _bfsQueue[tail++] = nIdx;
       }
     }
   }
@@ -997,10 +1012,9 @@ export function getNextPathTarget(
     return { x: toX, z: toZ };
   }
 
-  // Trace back to the immediate next cell after startIdx
   let step = targetIdx;
-  while (parent[step] !== -1 && parent[step] !== startIdx) {
-    step = parent[step];
+  while (_bfsParent[step] !== -1 && _bfsParent[step] !== startIdx) {
+    step = _bfsParent[step];
   }
   const sx = step % w;
   const sz = (step - sx) / w;

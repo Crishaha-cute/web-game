@@ -24,6 +24,7 @@ const DEFAULT_PERSISTENT: PersistentProgress = {
   totalGold: 0,
   runsPlayed: 0,
   muted: false,
+  lowQuality: false,
 };
 
 function loadPersistent(): PersistentProgress {
@@ -108,6 +109,7 @@ interface GameStoreState {
   parryFlash: number;
   healFlash: number;
   muted: boolean;
+  lowQuality: boolean;
   persistent: PersistentProgress;
 
   // Computed helper
@@ -122,6 +124,7 @@ interface GameStoreState {
   toggleInventory: () => void;
   toggleThirdPerson: () => void;
   toggleMute: () => void;
+  toggleLowQuality: () => void;
   setPointerLocked: (locked: boolean) => void;
   syncHudVitals: (stamina: number, maxStamina: number) => void;
   setInteractPrompt: (prompt: InteractPrompt | null) => void;
@@ -191,6 +194,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   parryFlash: 0,
   healFlash: 0,
   muted: initialPersistent.muted,
+  lowQuality: Boolean(initialPersistent.lowQuality),
   persistent: initialPersistent,
 
   getComputedStats: () => {
@@ -357,6 +361,14 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     const nextPersistent = { ...get().persistent, muted: next };
     savePersistent(nextPersistent);
     set({ muted: next, persistent: nextPersistent });
+  },
+
+  toggleLowQuality: () => {
+    const next = !get().lowQuality;
+    const nextPersistent = { ...get().persistent, lowQuality: next };
+    savePersistent(nextPersistent);
+    set({ lowQuality: next, persistent: nextPersistent });
+    get().pushToast(next ? 'Graphics: Performance Mode' : 'Graphics: Standard Mode', '#38bdf8');
   },
 
   setPointerLocked: (locked) => set({ pointerLocked: locked }),

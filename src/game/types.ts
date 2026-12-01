@@ -273,6 +273,7 @@ export interface PersistentProgress {
   totalGold: number;
   runsPlayed: number;
   muted: boolean;
+  lowQuality?: boolean;
 }
 
 export interface InteractPrompt {

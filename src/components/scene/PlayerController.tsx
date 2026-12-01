@@ -27,6 +27,7 @@ export function PlayerController({ dungeon }: PlayerControllerProps) {
   const lastMouseRef = useRef({ x: 0, y: 0 });
   const hudSyncAccumRef = useRef(0);
   const trapCooldownRef = useRef(0);
+  const lastExploredCellRef = useRef(-1);
 
   // Input & Pointer-Lock listeners
   useEffect(() => {
@@ -421,8 +422,14 @@ export function PlayerController({ dungeon }: PlayerControllerProps) {
     runtime.px = resolved.x;
     runtime.pz = resolved.z;
 
-    // Mark minimap fog of war explored
-    markExploredAround(runtime.px, runtime.pz, dungeon.cellSize, 3);
+    // Mark minimap fog of war explored only when player changes grid cell
+    const cellGx = Math.floor(runtime.px / dungeon.cellSize);
+    const cellGz = Math.floor(runtime.pz / dungeon.cellSize);
+    const cellKey = cellGz * 1000 + cellGx + dungeon.seed * 0.0001;
+    if (lastExploredCellRef.current !== cellKey) {
+      lastExploredCellRef.current = cellKey;
+      markExploredAround(runtime.px, runtime.pz, dungeon.cellSize, 3);
+    }
 
     // Footsteps & head bob
     const horizSpeed = Math.hypot(runtime.vx, runtime.vz);

@@ -32,6 +32,8 @@ export function EffectsAndLoot({ dungeon }: EffectsAndLootProps) {
     seenLootVersionRef.current = runtime.lootVersion;
   }, [dungeon]);
 
+  const hadParticlesRef = useRef(false);
+
   useFrame(({ clock }, rawDt) => {
     const dt = Math.min(rawDt, 0.05);
     const t = clock.getElapsedTime();
@@ -42,11 +44,20 @@ export function EffectsAndLoot({ dungeon }: EffectsAndLootProps) {
       setLootItems(runtime.loot.filter((l) => !l.collected));
     }
 
-    // Animate floating world loot items
+    // Animate nearby floating world loot items (cull > 28m behind fog)
+    const px = runtime.px;
+    const pz = runtime.pz;
     for (const drop of runtime.loot) {
       if (drop.collected) continue;
       const grp = lootMeshRefs.current.get(drop.id);
       if (!grp) continue;
+      const dx = drop.x - px;
+      const dz = drop.z - pz;
+      if (dx * dx + dz * dz > 784) {
+        if (grp.visible) grp.visible = false;
+        continue;
+      }
+      if (!grp.visible) grp.visible = true;
       grp.position.set(drop.x, drop.y + Math.sin(t * 3.1 + drop.x) * 0.12, drop.z);
       grp.rotation.y = t * 1.9 + drop.z;
     }
@@ -65,7 +76,7 @@ export function EffectsAndLoot({ dungeon }: EffectsAndLootProps) {
         const mat = mesh.material as THREE.MeshStandardMaterial;
         mat.color.set(p.color);
         mat.emissive.set(p.color);
-      } else {
+      } else if (mesh.visible) {
         mesh.visible = false;
       }
     }
@@ -82,30 +93,34 @@ export function EffectsAndLoot({ dungeon }: EffectsAndLootProps) {
         const mat = mesh.material as THREE.MeshBasicMaterial;
         mat.color.set(sw.color);
         mat.opacity = Math.max(0.1, 1 - sw.radius / sw.maxRadius);
-      } else {
+      } else if (mesh.visible) {
         mesh.visible = false;
       }
     }
 
-    // Update pooled combat/loot particle bursts via InstancedMesh
+    // Update pooled combat/loot particle bursts ONLY when particles are active or just finished
     if (particleInstRef.current) {
       const parts = runtime.particles;
-      for (let i = parts.length - 1; i >= 0; i--) {
-        const pt = parts[i];
-        pt.life -= dt;
-        if (pt.life <= 0) {
-          parts.splice(i, 1);
-          continue;
+      const hasAny = parts.length > 0;
+      if (hasAny || hadParticlesRef.current) {
+        hadParticlesRef.current = hasAny;
+        for (let i = parts.length - 1; i >= 0; i--) {
+          const pt = parts[i];
+          pt.life -= dt;
+          if (pt.life <= 0) {
+            parts.splice(i, 1);
+            continue;
+          }
+          pt.vy -= 9.5 * dt;
+          pt.x += pt.vx * dt;
+          pt.y = Math.max(0.12, pt.y + pt.vy * dt);
+          pt.z += pt.vz * dt;
         }
-        pt.vy -= 9.5 * dt;
-        pt.x += pt.vx * dt;
-        pt.y = Math.max(0.12, pt.y + pt.vy * dt);
-        pt.z += pt.vz * dt;
-      }
 
-      for (let i = 0; i < MAX_PARTICLES; i++) {
-        const pt = parts[i];
-        if (pt) {
+        const count = parts.length;
+        particleInstRef.current.count = count;
+        for (let i = 0; i < count; i++) {
+          const pt = parts[i];
           const s = pt.size * Math.max(0.05, pt.life / pt.maxLife);
           _dummy.position.set(pt.x, pt.y, pt.z);
           _dummy.rotation.set(t * 5 + i, t * 3 + i, 0);
@@ -114,16 +129,11 @@ export function EffectsAndLoot({ dungeon }: EffectsAndLootProps) {
           particleInstRef.current.setMatrixAt(i, _dummy.matrix);
           _color.set(pt.color);
           particleInstRef.current.setColorAt(i, _color);
-        } else {
-          _dummy.position.set(0, -100, 0);
-          _dummy.scale.set(0, 0, 0);
-          _dummy.updateMatrix();
-          particleInstRef.current.setMatrixAt(i, _dummy.matrix);
         }
-      }
-      particleInstRef.current.instanceMatrix.needsUpdate = true;
-      if (particleInstRef.current.instanceColor) {
-        particleInstRef.current.instanceColor.needsUpdate = true;
+        particleInstRef.current.instanceMatrix.needsUpdate = true;
+        if (particleInstRef.current.instanceColor) {
+          particleInstRef.current.instanceColor.needsUpdate = true;
+        }
       }
     }
   });
