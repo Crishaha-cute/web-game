@@ -1,4 +1,5 @@
 import { useGameStore } from '../../game/store';
+import { SocialLinks } from './SocialLinks';
 
 export function PauseAndGameOver() {
   const phase = useGameStore((s) => s.phase);
@@ -81,8 +82,11 @@ export function PauseAndGameOver() {
             <span>V — 1P / 3P Camera</span>
           </div>
 
-          <div className="mt-4 pt-3 border-t border-slate-800/80 text-center text-xs text-slate-400">
-            Developed by <span className="text-slate-200 font-semibold">Cris Manzano</span>
+          <div className="mt-4 pt-3 border-t border-slate-800/80 flex flex-col items-center gap-2 text-xs text-slate-400">
+            <div>
+              Developed by <span className="text-slate-200 font-semibold">Cris Manzano</span>
+            </div>
+            <SocialLinks />
           </div>
         </div>
       </div>

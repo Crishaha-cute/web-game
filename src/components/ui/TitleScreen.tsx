@@ -1,5 +1,6 @@
 import { Volume2, VolumeX } from 'lucide-react';
 import { useGameStore } from '../../game/store';
+import { SocialLinks } from './SocialLinks';
 
 export function TitleScreen() {
   const phase = useGameStore((s) => s.phase);
@@ -128,8 +129,14 @@ export function TitleScreen() {
         <div className="font-mono-num tracking-tight">
           WASD Move · Mouse Look · LMB Attack · RMB Block · E Interact · Shift Sprint · Space Dodge · Q Potion · I Inventory · V Camera · Esc Pause
         </div>
-        <div className="text-slate-300 font-medium whitespace-nowrap shrink-0">
-          Developed by <span className="text-sky-300 font-semibold">Cris Manzano</span>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 whitespace-nowrap shrink-0">
+          <div className="text-slate-300 font-medium">
+            Developed by <span className="text-sky-300 font-semibold">Cris Manzano</span>
+          </div>
+          <span className="text-slate-600" aria-hidden="true">
+            ·
+          </span>
+          <SocialLinks />
         </div>
       </div>
     </div>
